@@ -1,0 +1,95 @@
+{
+  "name": "Hai",
+  "title": "Hai - free Chinese dictionary, reader and flashcards for Mac and Windows",
+  "version": "0.1.0",
+  "repo": "nohov/hai-dictionary",
+  "headline": "The Chinese dictionary for your computer",
+  "summary": "Look up words, read Chinese with the hard ones marked, and turn them into flashcards. Works offline on Mac and Windows.",
+  "note": "Free, with no account. Needs an M1 Mac or newer, or 64-bit Windows.",
+  "accent": "#1f4fd1",
+  "accentDark": "#96bbf8",
+  "icon": "build/icon-128.png",
+  "demo": "dist",
+  "topics": [
+    "chinese",
+    "mandarin",
+    "dictionary",
+    "language-learning",
+    "flashcards",
+    "hsk",
+    "pinyin",
+    "electron",
+    "react"
+  ],
+  "downloads": [
+    {
+      "os": "Mac",
+      "file": "release/Hai-0.1.0-arm64-mac.zip",
+      "needs": "Apple silicon (M1 or later)",
+      "signed": false,
+      "firstOpen": "Unzip it, move Hai to Applications and open it. When the warning appears, choose Done. Then go to System Settings > Privacy & Security, scroll down and choose Open Anyway."
+    },
+    {
+      "os": "Windows",
+      "file": "release/Hai-0.1.0-win.zip",
+      "needs": "64-bit, tested on Windows 10",
+      "signed": false,
+      "firstOpen": "Unzip the folder and open Hai.exe. If a blue box says Windows protected your PC, choose More info, then Run anyway."
+    }
+  ],
+  "extras": [
+    "release/hai-browser-extension.zip"
+  ],
+  "hero": {
+    "shot": "main",
+    "alt": "Searching for xihuan shows 喜欢, its meaning, and example sentences",
+    "focus": "88%"
+  },
+  "features": [
+    {
+      "title": "Read real Chinese sooner",
+      "text": "Open a book, PDF or article and Hai marks only the words you don't know yet.",
+      "shot": "reader",
+      "alt": "A Chinese story with unknown words marked and the entry for 窗户 beside it",
+      "focus": "38%"
+    },
+    {
+      "title": "Can't type it? Draw it",
+      "text": "Sketch a character with your mouse in any stroke order, and matches appear before you finish.",
+      "shot": "draw",
+      "alt": "A half-drawn character with nine matching characters beside it",
+      "focus": "42%"
+    },
+    {
+      "title": "Remember what you looked up",
+      "text": "Save a word or its whole sentence as a flashcard. Hai waits longer each time you remember it.",
+      "shot": "study",
+      "alt": "A flashcard for 安静 with four answer buttons",
+      "focus": "60%"
+    }
+  ],
+  "interest": null,
+  "faq": [
+    [
+      "Can I use it on my phone?",
+      "You can try the browser version on a phone. The full app is for computers. Words saved in the browser stay in that browser and do not move to the app by themselves."
+    ],
+    [
+      "Where does my data go?",
+      "Nowhere. Your cards, history and documents stay on your computer."
+    ],
+    [
+      "Where do the definitions come from?",
+      "From CC-CEDICT, an open dictionary with about 125,000 entries. Example sentences come from Tatoeba, written and translated by volunteers, so a few are odd or wrong."
+    ],
+    [
+      "Is the pinyin always right?",
+      "No. Some characters have several readings, and above a text Hai shows the most common one."
+    ],
+    [
+      "Can I bring my flashcards?",
+      "Yes. Hai imports text files with a word, pinyin and meaning on each line, separated by tabs, and exports the same format."
+    ]
+  ],
+  "credits": "Dictionary: CC-CEDICT (CC BY-SA 4.0). Examples: Tatoeba (CC BY 2.0 FR). Characters and strokes: Make Me a Hanzi. HSK levels: complete-hsk-vocabulary. Hai is an independent project."
+}

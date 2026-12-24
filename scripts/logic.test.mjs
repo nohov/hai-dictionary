@@ -1,0 +1,49 @@
+import test, { before } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { pretty, parseQuery, matches } from '../src/pinyin.js';
+import { schedule } from '../src/srs.js';
+import * as dict from '../src/dict.js';
+import { initShapes, recognize } from '../src/draw.js';
+
+const load = (n) => JSON.parse(readFileSync(new URL(`../public/data/${n}.json`, import.meta.url)));
+const shapes = load('shapes');
+before(() => { dict.init({ words: load('words'), chars: load('chars'), examples: load('examples'), simp: load('simp') }); initShapes(shapes); });
+const top = (q, mode) => dict.search(q, mode).hits.slice(0, 5).map((w) => w.s);
+
+test('pinyin marks', () => {
+  assert.equal(pretty('xue2 xi2'), 'xué xí'); assert.equal(pretty('nü3 er2 r5'), 'nǚ ér r'); assert.equal(pretty('liu4 gui4 Ou1'), 'liù guì Ōu'); assert.equal(pretty('hao3 xiang3'), 'hǎo xiǎng');
+  assert.equal(matches('xue2 xi2', parseQuery('xué xí')), 3); assert.equal(matches('xue2 xi2', parseQuery('xue2x')), 1); assert.equal(matches('xue3', parseQuery('xué')), 0); assert.equal(matches('nü3', parseQuery('nǚ')), 3);
+});
+test('search', () => {
+  for (const q of ['xuexi', 'xue2xi2', 'xué xí', 'xuéxí', '学习', '學習']) assert.equal(top(q)[0], '学习', q);
+  assert.equal(top('hai3')[0], '海'); assert.equal(top('women')[0], '我们'); assert.equal(dict.search('women').kind, 'pinyin'); assert.ok(dict.search('women').other > 0);
+  assert.ok(top('women', 'english').some((s) => /女|妇/.test(s)));
+  for (const [q, s] of [['ocean', '海'], ['to study', '学'], ['library', '图书馆'], ['snow', '雪'], ['day', '天']]) { const r = dict.search(q); assert.equal(r.kind, 'english', q); assert.ok(top(q).some((x) => x.includes(s)), `${q}: ${top(q)}`); }
+  assert.ok(top('nv3').includes('女')); assert.ok(top('学*').every((s) => s.startsWith('学'))); assert.equal(dict.search('zzzz').hits.length, 0); assert.equal(dict.search('(').hits.length, 0);
+  assert.equal(top('中⽂')[0], '中文');
+  assert.ok(top('我们去海边吧').includes('海边'));
+});
+test('reading', () => { assert.deepEqual(dict.segment('我每天去图书馆学习。'), ['我', '每天', '去', '图书馆', '学习', '。']);
+  for (const x of ['他 在 研究 生命 的 起源', '结婚 的 和 尚未 结婚 的', '我们 在 野生 动物园 玩', '乒乓球 拍卖 完 了', '發展 中國 家庭 教育']) assert.deepEqual(dict.segment(x.replaceAll(' ', '')), x.split(' '));
+  assert.deepEqual(dict.segment('ok 𠂉!'), ['o', 'k', ' ', '𠂉', '!']); assert.deepEqual(dict.segment(''), []);
+  assert.equal(dict.sentenceAt('我来了。“你好吗？”他说。', 6), '“你好吗？”'); assert.equal(dict.sentenceAt('没有标点', 2), '没有标点');
+  assert.equal(dict.pinyinOf('我看着你。'), 'wo3 kan4 zhe5 ni3');
+});
+test('parts', () => { for (const q of ['water every', 'shui mei', '氵每', 'every water']) assert.ok(dict.byParts(q).slice(0, 3).includes('海'), `${q}: ${dict.byParts(q)}`); assert.ok(dict.byParts('woman child').slice(0, 2).includes('好')); });
+test('schedule', () => {
+  let c = schedule({}, 2, 0); assert.equal(c.ivl, 2); c = schedule(c, 2, 0); assert.ok(c.ivl >= 2); const long = schedule(c, 3, 0); assert.ok(long.ivl > c.ivl);
+  const f = schedule(long, 0, 0); assert.equal(f.ivl, 0); assert.equal(f.lapses, 1); assert.equal(f.due, 600000);
+});
+// Simulated drawing: every stroke shifted, scaled, tilted and shaken. Real hands will do worse than this.
+test('handwriting finds the character among nine matches', () => {
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5;
+  const AB = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_';
+  const pick = Object.keys(shapes).filter((c) => dict.charFreq(c) > 5).filter((_, i) => i % 60 === 0);
+  const messy = (c) => shapes[c].map((s) => { const [dx, dy, k, a] = [rnd() * 7, rnd() * 7, 1 + rnd() * 0.35, rnd() * 0.3]; const p = s.match(/../g).map((x) => [AB.indexOf(x[0]), AB.indexOf(x[1])]); const [cx, cy] = p[3]; return p.map(([x, y]) => { const u = (x - cx) * k, v = (y - cy) * k; return [cx + u * Math.cos(a) - v * Math.sin(a) + dx + rnd() * 3, cy + u * Math.sin(a) + v * Math.cos(a) + dy + rnd() * 3]; }); });
+  const rate = (f) => pick.filter((c) => recognize(f(messy(c)), dict.charFreq).includes(c)).length / pick.length;
+  const t = performance.now();
+  const r = { all: rate((s) => s), shuffled: rate((s) => s.map((x) => [rnd(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1])), joined: rate((s) => (s.length > 3 ? [...s.slice(0, 1), [...s[1], ...s[2]], ...s.slice(3)] : s)), half: rate((s) => s.slice(0, Math.max(1, Math.ceil(s.length * 0.6)))) };
+  console.log(pick.length, 'characters', r, `${Math.round((performance.now() - t) / pick.length / 4)} ms each`);
+  assert.ok(r.all > 0.9 && r.shuffled > 0.9);
+});

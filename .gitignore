@@ -1,0 +1,12 @@
+node_modules
+dist
+release
+launch/site
+.memsearch
+.claude
+.DS_Store
+.env*
+electron/ocr
+screenshots
+launch/posts.md
+launch/extra
