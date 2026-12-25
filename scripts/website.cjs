@@ -17,6 +17,8 @@ app.whenReady().then(async () => {
   await wc.loadURL(url); await wait(400); await snap('1440');
   ok('shows a word before anything loads', await js(`${first} === '海'`));
   for (const [q, want] of [['xihuan', '喜欢'], ['ocean', '海洋'], ['学习', '学习'], ['ni3hao3', '你好'], ['zaoshang hao', '早上好'], ['我喜欢海', '喜欢']]) { await type(q); ok(`${q} finds ${want}`, await until(`[...document.querySelectorAll('#hits .rh')].slice(0,4).some((x) => x.innerText === '${want}')`), await js(`entry.innerText + hits.innerText.slice(0,200)`)); }
+  for (const [q, want] of [['house', '房子'], ['China', '中国'], ['shoes', '鞋'], ['song', '歌'], ['I love you', '爱']]) { await type(q); ok(`${q} finds ${want}`, await until(`[...document.querySelectorAll('#hits .rh')].slice(0,4).some((x) => x.innerText === '${want}')`)); }
+  await type('song'); await until(`${first} === '送'`); await js("document.querySelector('#status button').click()"); ok('song switches to English', await until(`${first} === '歌'`)); await snap('switch');
   await type('xihuan'); await until(`${first} === '喜欢'`); await snap('search');
   await type('hai'); await until(`document.querySelectorAll('#hits>div').length > 3 && ${first} !== '喜欢'`); const before = await js(first);
   for (const t of ['keyDown', 'keyUp']) wc.sendInputEvent({ type: t, keyCode: 'Down' }); await wait(100);

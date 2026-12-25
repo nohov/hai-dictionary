@@ -1,7 +1,7 @@
 {
   "name": "Hai",
   "title": "Hai - free Chinese dictionary, reader and flashcards for Mac and Windows",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "repo": "nohov/hai-dictionary",
   "headline": "The Chinese dictionary for your computer",
   "summary": "Look up words, read Chinese with the hard ones marked, and turn them into flashcards. Works offline on Mac and Windows.",
@@ -24,14 +24,14 @@
   "downloads": [
     {
       "os": "Mac",
-      "file": "release/Hai-0.1.0-arm64-mac.zip",
+      "file": "release/Hai-0.1.1-arm64-mac.zip",
       "needs": "Apple silicon (M1 or later)",
       "signed": false,
       "firstOpen": "Unzip it, move Hai to Applications and open it. When the warning appears, choose Done. Then go to System Settings > Privacy & Security, scroll down and choose Open Anyway."
     },
     {
       "os": "Windows",
-      "file": "release/Hai-0.1.0-win.zip",
+      "file": "release/Hai-0.1.1-win.zip",
       "needs": "64-bit, tested on Windows 10",
       "signed": false,
       "firstOpen": "Unzip the folder and open Hai.exe. If a blue box says Windows protected your PC, choose More info, then Run anyway."

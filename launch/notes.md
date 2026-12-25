@@ -1,4 +1,10 @@
-First public version.
+**New in 0.1.1: English search is much better**
+- Country names, plurals and other word forms (*shoes*, *children*, *bought*) and British spellings now find the right word.
+- English words that also spell pinyin, such as *house*, *like* and *China*, now show the English meaning first.
+- Phrases such as *I love you* and `wo ai ni` show each word.
+- `xi'an` finds 西安, and numbers such as 110 work.
+
+**What Hai does**
 
 - **Dictionary:** about 125,000 entries. Search by characters, pinyin (tones optional) or English.
 - **Find a character** by drawing it or by its parts.

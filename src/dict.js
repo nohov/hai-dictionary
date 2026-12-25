@@ -6,7 +6,7 @@ const key = (w) => `${w.t}|${w.s}|${w.p}`;
 export { key };
 
 export function init({ words, chars, examples, simp }) {
-  D.words = words.map(([t, s, p, d, hsk, q, pos, uses]) => { D.uses.set(s, uses); D.uses.set(t, Math.max(uses, D.uses.get(t) ?? 0)); return [t, s, p, d, hsk, q, pos]; }).map(([t, s, p, d, hsk, q, pos]) => ({ t, s, p, d, hsk, q, pos, py: plain(p) }));
+  D.words = words.map(([t, s, p, d, hsk, q, pos, uses]) => { D.uses.set(s, uses); D.uses.set(t, Math.max(uses, D.uses.get(t) ?? 0)); return [t, s, p, d, hsk, q, pos]; }).map(([t, s, p, d, hsk, q, pos]) => ({ t, s, p: p.replace(/([1-5])(?=[a-zü])/gi, '$1 '), d, hsk, q, pos, py: plain(p) })); // a few rare units are written shi2ke4
   D.chars = chars; D.simp = simp; D.by = new Map(); D.max = 1;
   for (const w of D.words) {
     for (const k of new Set([w.s, w.t])) { const a = D.by.get(k); if (a) a.push(w); else D.by.set(k, [w]); if (k.length > D.max) D.max = k.length; }
@@ -88,44 +88,83 @@ function byHan(q) {
   }
   return hits.length ? take(hits) : wordsIn(q);
 }
+/** How common a word is, 1 to 60000. Lower is more common. Many everyday names have no place in the ranked list, only a count. */
+const common = (w) => Math.min(w.q || 60000, 6e6 / (D.uses.get(w.s) || 1), 60000);
 function byPinyin(q) {
   const query = parseQuery(q), text = query.map((x) => x[0]).join(''), alt = text.replace(/v/g, 'u');
-  const hits = []; let aligned = false;
-  if (!text) return { hits: [], aligned };
+  const hits = []; let aligned = false, best = Infinity;
+  if (!text) return { hits: [], aligned, best };
+  const cuts = q.trim().split(/['’\s]+/).map((x) => parseQuery(x).length).reduce((a, n) => [...a, (a.at(-1) ?? 0) + n], []).slice(0, -1); // xi'an is two syllables
   for (const w of D.words) {
     if (!w.py.startsWith(text) && !(alt !== text && w.py.startsWith(alt))) continue;
     const m = matches(w.p, query);
-    if (m) { aligned ||= m > 1; hits.push([rank(w) + (3 - m) * 1e6, w]); }
+    if (!m) continue;
+    aligned ||= m > 1; if (m === 3) best = Math.min(best, common(w));
+    let n = 0; const ends = cuts.length ? w.p.split(' ').map((x) => (n += plain(x).length)) : [];
+    hits.push([rank(w) + (3 - m) * 1e6 + (cuts.every((c) => ends.includes(c)) ? 0 : 5e5), w]);
   }
-  return { hits: take(hits), aligned };
+  return { hits: take(hits), aligned, best };
 }
-function byEnglish(q) {
-  const x = q.toLowerCase().replace(/^(to|a|an|the) /, '').trim();
-  if (x.length < 2 && !'ai'.includes(x)) return { hits: [], exact: false };
-  const word = new RegExp(`(^|[^a-z])${x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^a-z])`);
-  const hits = []; let exact = false;
-  for (const w of D.words) {
-    const d = (w.low ??= w.d.toLowerCase());
-    if (!d.includes(x) || !word.test(d)) continue;
-    let best = 9;
-    d.split('/').forEach((g, i) => {
-      if (!word.test(g)) return;
-      const parts = g.replace(/\([^)]*\)/g, '').split(/[;,]/).map((s) => s.trim().replace(/^(to|a|an|the) /, ''));
-      best = Math.min(best, (parts[0] === x ? 0 : parts.includes(x) ? 1 : parts.some((s) => s.startsWith(x + ' ')) ? 3 : 4) + Math.min(i, 4) * 0.5);
-    });
-    exact ||= best === 0;
-    hits.push([rank(w) + best * 30000, w]);
+const IRREGULAR = { children: 'child', men: 'man', women: 'woman', feet: 'foot', teeth: 'tooth', mice: 'mouse', went: 'go', gone: 'go', bought: 'buy', ate: 'eat', eaten: 'eat', drank: 'drink', slept: 'sleep', wrote: 'write', written: 'write', spoke: 'speak', spoken: 'speak', saw: 'see', seen: 'see', gave: 'give', took: 'take', came: 'come', ran: 'run', sold: 'sell', thought: 'think', knew: 'know', known: 'know', said: 'say', made: 'make', met: 'meet', lost: 'lose', taught: 'teach', better: 'good', worse: 'bad', wifi: 'wi-fi', favourite: 'favorite', theatre: 'theater', centre: 'center', metre: 'meter', grey: 'gray', tyre: 'tire', aeroplane: 'airplane', mum: 'mom', fridge: 'refrigerator' };
+/** Everyday words CC-CEDICT explains with other words: its entry for 快 says "rapid; quick" and never "fast". */
+const ALSO = { yes: ['是', '对'], fast: ['快'], america: ['美国'], 'thank you': ['谢谢'], children: ['孩子', '儿童'], ok: ['好', '可以'], math: ['数学'], sick: ['生病', '病'], chinese: ['中文', '汉语'], brother: ['哥哥', '弟弟'], aunt: ['阿姨', '姑姑'], spicy: ['辣'], born: ['出生'], fever: ['发烧'], loud: ['大声'], stop: ['停', '停止'], fix: ['修', '修理'], carry: ['带', '拿'], take: ['拿', '带'], idea: ['主意', '想法'], korea: ['韩国'], pen: ['笔'], bye: ['再见', '拜拜'], glasses: ['眼镜'], photo: ['照片'], 'how are you': ['你好吗', '你好'] };
+/** The word as typed, then its likely dictionary forms: shoes, shoe. */
+function forms(x) {
+  const out = new Set([x, IRREGULAR[x]]);
+  if (/ /.test(x)) out.add(x.replaceAll(' ', ''));
+  if (/^[a-z ]{4,}$/.test(x)) {
+    if (/[^su]s$/.test(x)) out.add(x.slice(0, -1)); else if (!/s$/.test(x)) out.add(x + 's');
+    if (/(s|x|z|ch|sh|o)es$/.test(x)) out.add(x.slice(0, -2));
+    if (/ies$/.test(x)) out.add(x.slice(0, -3) + 'y');
+    if (/ves$/.test(x)) { out.add(x.slice(0, -3) + 'f'); out.add(x.slice(0, -3) + 'fe'); }
+    const stem = /^(.*[aeiouy].*?)(ing|ed)$/.exec(x)?.[1];
+    if (stem?.length > 1) { out.add(stem); out.add(stem + 'e'); if (/([^aeiou])\1$/.test(stem)) out.add(stem.slice(0, -1)); }
+    if (/ied$/.test(x)) out.add(x.slice(0, -3) + 'y');
+    if (/our/.test(x)) out.add(x.replace('our', 'or'));
   }
-  return { hits: take(hits), exact };
+  out.delete(undefined);
+  return [...out];
+}
+const bare = (s) => s.trim().replace(/[?!.]+$/, '').replace(/^(to|a|an|the) /, '');
+function byEnglish(q) {
+  const x = q.toLowerCase().replace(/\s+/g, ' ').replace(/^(to|a|an|the) /, '').replace(/[?!.]+$/, '').trim();
+  if (!x || (x.length < 2 && !'ai'.includes(x))) return { hits: [], exact: false, best: Infinity };
+  const all = forms(x), word = new RegExp(`(^|[^a-z])(${all.map((f) => f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})($|[^a-z])`);
+  const hits = []; let exact = false, freq = Infinity;
+  for (const w of D.words) {
+    const d = (w.low ??= w.d.toLowerCase().replace(/ (\([^)]*\)) (?=\w)/g, ' ') + '\n' + w.d.toLowerCase()), also = ALSO[x]?.includes(w.s);
+    if (!also && !word.test(d)) continue;
+    let best = also ? 0 : 9;
+    d.slice(0, d.indexOf('\n')).split('/').forEach((g, i) => {
+      if (!word.test(g)) return;
+      const parts = g.replace(/\([^)]*\)/g, '').split(/[;,]/).map(bare);
+      all.forEach((f, k) => { best = Math.min(best, (parts[0] === f ? 0 : parts.includes(f) ? 0.7 : parts.some((s) => s.startsWith(f + ' ')) ? 1.5 : 5) + Math.min(i, 6) * 0.4 + (k ? 0.5 : 0)); });
+    });
+    const minor = rank(w) >= 200000 && !/^[A-Z]/.test(w.p) || /^(surname|(old |archaic |Japanese |erhua )?variant of|used in|see )/.test(w.d);
+    if (best <= 1 && !minor) { exact = true; freq = Math.min(freq, common(w)); }
+    hits.push([best + Math.log2(common(w)) * 0.35 + (minor ? 8 : 0), w]);
+  }
+  return { hits: take(hits), exact, best: freq };
+}
+/** Nothing matches the whole phrase, so look up each word: "I love you", "wo ai ni". */
+function phrase(q) {
+  const words = q.split(/\s+/).slice(0, 8), py = words.map(byPinyin), pinyin = py.every((r) => r.best < Infinity);
+  return { kind: pinyin ? 'pinyin' : 'english', hits: [...new Set((pinyin ? py : words.map(byEnglish)).map((r) => r.hits[0]).filter(Boolean))], other: 0 };
 }
 /** mode: 'auto' picks pinyin or English and reports the other so the UI can offer a switch. */
 export function search(raw, mode = 'auto') {
-  const q = realHan(raw.trim());
+  const q = realHan(raw.trim()).replace(/[\uff10-\uff19\uff21-\uff3a\uff41-\uff5a]/g, (c) => c.normalize('NFKC'));
   if (!q) return { kind: 'empty', hits: [], other: 0 };
-  if (isHan(q) || /[*?＊？]/.test(q)) { const hits = byHan(q.replace(/\s/g, '')); return { kind: 'han', hits, other: 0 }; }
-  const py = byPinyin(q), en = byEnglish(q);
-  const kind = mode !== 'auto' ? mode : !py.hits.length || (!py.aligned && en.exact) ? 'english' : 'pinyin';
-  return { kind, hits: (kind === 'pinyin' ? py : en).hits, other: (kind === 'pinyin' ? en : py).hits.length };
+  if (isHan(q) || /[*?＊？]/.test(q) && !/^[a-z' ]+\?$/i.test(q) || /^\d/.test(q) && D.by.has(q.toUpperCase())) { const hits = byHan(q.replace(/\s/g, '')); return { kind: 'han', hits, other: 0 }; }
+  const py = byPinyin(q), en = byEnglish(q), toned = parseQuery(q).some((x) => x[1]);
+  // Many English words also spell pinyin. "house" is hou + se, but no common word sounds like that, so English wins
+  const english = !py.hits.length || (!toned && en.exact && (!py.aligned || py.best > en.best * 5));
+  const kind = mode !== 'auto' ? mode : english ? 'english' : 'pinyin';
+  const [main, rest] = kind === 'pinyin' ? [py, en] : [en, py], hits = main.hits;
+  if (!hits.length && mode === 'auto' && /\s/.test(q)) return phrase(q);
+  // "song" is 送 and also 歌, so the best answer from the other language comes second
+  const second = mode === 'auto' && !toned && en.exact && rest.best < 3000 && rest.hits[0];
+  return { kind, hits: second && hits[0] !== second ? [hits[0], second, ...hits.slice(1).filter((w) => w !== second)] : hits, other: rest.hits.length };
 }
 export function examples(w, limit = 6, traditional = false) {
   const out = [];

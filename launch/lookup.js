@@ -26,16 +26,18 @@ function show(i) {
   const row = list.children[i]; if (row) list.scrollTop = Math.max(row.offsetTop + row.offsetHeight - list.clientHeight, Math.min(list.scrollTop, row.offsetTop)); // not scrollIntoView, which would move the page too
 }
 let turn = 0;
-async function find() {
+async function find(mode = 'auto') {
   const q = box.value.trim(), mine = ++turn;
   if (!q) return;
   const slow = setTimeout(() => { if (mine === turn) status.textContent = 'Loading words…'; }, 150);
   try { await loadWords(); } catch { if (mine === turn) status.innerHTML = MISSED; return; } finally { clearTimeout(slow); }
   if (mine !== turn) return;
-  hits = search(q).hits.filter((w) => defs(w).length).slice(0, 30);
+  const r = search(q, mode), swap = r.kind === 'pinyin' ? 'english' : 'pinyin';
+  hits = r.hits.filter((w) => defs(w).length).slice(0, 30);
   const found = hits.length; if (found && found < 6) hits.push(...containing(hits[0], 12).filter((w) => !hits.includes(w)));
   list.innerHTML = hits.map((w, i) => `<div role="option" id="hit${i}" data-i="${i}"><span class="rh" lang="zh-Hans">${esc(w.s)}</span><span class="py">${py(w.p)}</span><span class="gl">${esc(gloss(w))}</span></div>`).join('');
   status.textContent = !found ? '' : found === 30 ? '30 closest matches' : `${found} ${found === 1 ? 'match' : 'matches'}${hits.length > found ? `, then words with ${hits[0].s}` : ''}`;
+  if (r.other) status.insertAdjacentHTML('beforeend', ` <button type="button" data-mode="${swap}">Show ${swap === 'english' ? 'English' : 'pinyin'} matches</button>`);
   if (hits.length) return show(0);
   box.removeAttribute('aria-activedescendant');
   entry.innerHTML = `<p class="none">No common word matches “${esc(q.slice(0, 40))}”.</p><p class="defs">This page has 34,000 common words. <a href="app/">The full version</a> has 125,000.</p>`;
@@ -47,6 +49,7 @@ box.addEventListener('keydown', (e) => {
   const to = { ArrowDown: at + 1, ArrowUp: at - 1 }[e.key];
   if (to !== undefined) { e.preventDefault(); if (hits[to]) show(to); }
 });
+status.addEventListener('click', (e) => { const m = e.target.dataset.mode; if (m) { find(m); box.focus({ preventScroll: true }); } });
 list.addEventListener('click', (e) => { const r = e.target.closest('[data-i]'); if (r && hits.length) show(+r.dataset.i); else if (r) { box.value = r.dataset.q; find(); } });
 
 // Drawing
