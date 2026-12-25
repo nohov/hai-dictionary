@@ -76,4 +76,5 @@ $('undo').onclick = () => { ink.pop(); paint(); };
 $('clear').onclick = () => { ink = []; paint(); };
 toggle.onclick = () => draw(drawing.hidden).catch(() => {});
 cands.onclick = (e) => { const c = e.target.dataset.c; if (c) { draw(false); box.value = c; find(); box.focus({ preventScroll: true }); } };
+if (document.body.dataset.start === 'draw') draw(true);
 if (box.value) find(); // the browser kept what was typed before a reload

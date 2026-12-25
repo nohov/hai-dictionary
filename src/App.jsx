@@ -9,6 +9,7 @@ import { addCards, get, set, useStore, wordCard, wordOf } from './store.js';
 import { copyEntry, Entry, EntryCard, fail, K, keepSentence, mac, notify, Row, save, speakWord, toggleKnown, useDark } from './ui.jsx';
 
 const params = new URLSearchParams(location.search);
+if (['cmn', 'zhu', ...Object.keys(KINDS)].includes(params.get('kind'))) set('settings', (s) => ({ ...s, kind: params.get('kind') })); // the website's Hokkien page opens in Hokkien
 const recent = (history, n) => [...new Set(history.map((h) => h.id))].slice(0, n).map(wordOf).filter(Boolean);
 const move = (hits, cur, d) => hits[Math.max(0, Math.min(hits.length - 1, hits.indexOf(cur) + d))];
 

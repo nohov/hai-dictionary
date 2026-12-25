@@ -29,6 +29,11 @@ test('loose typing', () => {
   for (const [q, s] of [['xh', '喜欢'], ['bj', '北京'], ['xihaun', '喜欢'], ['sanghai', '上海'], ['ni hau', '你好'], ['喜huan', '喜欢'], ['wo爱ni', '我爱你'], ['resturant', '餐厅'], ['tomorow', '明天'], ['wmen', '我们']]) assert.equal(top(q)[0], s, `${q}: ${top(q)}`);
   assert.equal(dict.search('freind').fixed, 'friend'); assert.equal(dict.search('friend').fixed, undefined);
 });
+test('cards from a Pleco export', async () => {
+  globalThis.localStorage ??= { getItem: () => null, setItem() {} }; globalThis.window ??= globalThis; globalThis.addEventListener ??= () => {};
+  const { parseCards } = await import('../src/store.js');
+  assert.deepEqual(parseCards('\uFEFF//HSK/Travel\r\n骑车[騎車]\tqi2che1\tride a bike\r\n学习[學習]\txue2xi2\t\r\n').map((c) => [c.s, c.t, c.p, c.d, c.cat]), [['骑车', '騎車', 'qi2 che1', 'ride a bike', 'HSK/Travel'], ['学习', '學習', 'xue2 xi2', 'to learn; to study', 'HSK/Travel']]);
+});
 test('by meaning', () => {
   const file = (n) => readFileSync(new URL(`../public/data/${n}`, import.meta.url)), bin = file('meaning.bin'); initMeaning(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length), file('meaning.txt').toString());
   indexMeaning(load('words').map((w) => [w[3], ...(w[10] ?? []).map((m) => m[1])].join('/')));

@@ -16,7 +16,8 @@
     "mac": "vite build && electron-builder --mac zip dir --arm64",
     "win": "vite build && electron-builder --win zip --x64",
     "extension": "node scripts/build-extension.mjs",
-    "website": "node scripts/build-site.mjs"
+    "website": "node scripts/build-site.mjs",
+    "site": "vite build && npm run website && node ~/.claude/skills/ship/ship.mjs site && node scripts/guides.mjs"
   },
   "build": {
     "appId": "local.hai.dictionary",
