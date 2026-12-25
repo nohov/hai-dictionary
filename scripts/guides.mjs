@@ -93,4 +93,5 @@ writeFileSync(`${SITE}/index.html`, put(put(home, '</head>', `${GUIDES}<script t
 const day = new Date().toISOString().slice(0, 10);
 writeFileSync(`${SITE}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['', ...pages.map((p) => `${p.slug}/`)].map((p) => `<url><loc>${URL_}${p}</loc><lastmod>${day}</lastmod></url>`).join('')}</urlset>\n`);
 const PROOF = 'b00cfb981232c1c7d799a75dc40758c4'; writeFileSync(`${SITE}/${PROOF}.txt`, PROOF); // public on purpose: shows Bing that this site sent the list of pages (indexnow.org)
+writeFileSync(`${SITE}/google0cee5990e01c49a8.html`, 'google-site-verification: google0cee5990e01c49a8.html'); // Search Console: removing it ends access
 console.log(`${pages.length} guides and a sitemap: ${pages.map((p) => p.slug).join(', ')}`);
