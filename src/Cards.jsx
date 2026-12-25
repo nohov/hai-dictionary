@@ -4,7 +4,7 @@ import { CloseIcon } from 'tdesign-icons-react';
 import { gloss } from './dict.js';
 import { GRADES, schedule, wait } from './srs.js';
 import { addCards, get, parseCards, set, toText, useStore, wordOf } from './store.js';
-import { fail, Han, K, notify, Pinyin, speak } from './ui.jsx';
+import { fail, Han, K, notify, Pinyin, Reading, speak, speakWord } from './ui.jsx';
 
 const download = (name, text, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
 
@@ -29,8 +29,8 @@ function Study({ ids, title, onClose, onCard }) {
   };
   return <div className="study" ref={root} tabIndex={-1} onKeyDown={keys} role="dialog" aria-label={`Study ${title}`}>
     <div className="rbar"><strong>{title}</strong><Progress percentage={Math.round((done / ids.length) * 100)} label={false} /><span className="count">{done} of {ids.length}</span><Button theme="default" variant="text" disabled={!undo.length} onClick={back}>Undo {K('⌘Z', 'Ctrl+Z')}</Button><Button theme="default" variant="text" shape="square" aria-label="Stop studying" icon={<CloseIcon />} onClick={onClose} /></div>
-    {card ? <Card className="face"><div aria-live="polite">{card.word ? <Sentence card={card} shown={shown} /> : <><Han w={card} />{shown && <><div className="big"><Pinyin p={card.p} /></div><p>{gloss(card, 5)}</p></>}</>}</div>
-      {shown && <Button variant="text" theme="default" onClick={() => speak(card.s)}>Listen</Button>}</Card>
+    {card ? <Card className="face"><div aria-live="polite">{card.word ? <Sentence card={card} shown={shown} /> : <><Han w={card} />{shown && <><div className="big"><Reading w={wordOf(card.id) ?? card} /></div><p>{gloss(card, 5)}</p></>}</>}</div>
+      {shown && <Button variant="text" theme="default" onClick={() => (card.word ? speak(card.s) : speakWord(card))}>Listen</Button>}</Card>
       : <Card className="face"><h2>Done for now</h2><p className="dim">{done} {done === 1 ? 'card' : 'cards'} studied. Your progress is saved.</p><Button onClick={onClose}>Back to cards</Button></Card>}
     {card && <div className="answer">{shown ? GRADES.map((g, i) => <Button key={g} theme={i === 2 ? 'primary' : 'default'} onClick={() => grade(i)}><span className="g">{g} <kbd>{i + 1}</kbd><small>{wait(card, i)}</small></span></Button>) : <Button onClick={() => setShown(true)}>Show answer <kbd>Space</kbd></Button>}</div>}
   </div>;
@@ -39,7 +39,7 @@ function Study({ ids, title, onClose, onCard }) {
 function Sentence({ card, shown }) {
   const w = wordOf(card.word), x = w && [w.s, w.t].find((v) => card.s.includes(v)), i = x ? card.s.indexOf(x) : 0;
   return <><p className="sent" lang="zh">{x ? <>{card.s.slice(0, i)}<mark>{x}</mark>{card.s.slice(i + x.length)}</> : card.s}</p>
-    {shown && <><p><Pinyin p={card.p} /></p>{card.d && <p>{card.d}</p>}{w && <p><Han w={w} className="rh" /> <Pinyin p={w.p} /> {gloss(w)}</p>}</>}</>;
+    {shown && <><p><Pinyin p={card.p} /></p>{card.d && <p>{card.d}</p>}{w && <p><Han w={w} className="rh" /> <Reading w={w} /> {gloss(w)}</p>}</>}</>;
 }
 export default function Cards({ cat, setCat, onOpen, setBusy, onCard }) {
   const all = useStore('cards'), cats = useStore('cats'), [study, setStudy] = useState(null), [name, setName] = useState(null), [pick, setPick] = useState([]), file = useRef(null);
@@ -66,7 +66,7 @@ export default function Cards({ cat, setCat, onOpen, setBusy, onCard }) {
     {pick.length > 0 && <div className="btns picked"><span>{pick.length} selected</span><Dropdown options={cats.map((c) => ({ content: c, value: c }))} onClick={(o) => { set('cards', (c) => c.map((x) => (pick.includes(x.id) ? { ...x, cat: o.value } : x))); setPick([]); }}><Button size="small" theme="default">Move to</Button></Dropdown><Popconfirm content={`Delete ${pick.length} ${pick.length === 1 ? 'card' : 'cards'} and their study progress?`} onConfirm={() => { set('cards', (c) => c.filter((x) => !pick.includes(x.id))); setPick([]); }}><Button size="small" theme="danger" variant="outline">Delete</Button></Popconfirm></div>}
     <Table rowKey="id" data={list} selectedRowKeys={pick} onSelectChange={setPick} empty="No cards yet. Look up a word and choose Save card." pagination={list.length > 50 ? { defaultPageSize: 50, showPageSize: false } : undefined} columns={[
       { colKey: 'row-select', type: 'multiple', width: 46 },
-      { colKey: 's', title: 'Word', width: '42%', cell: ({ row }) => <><button className="lk" onClick={() => open(row)}>{row.word ? <span className="zh" lang="zh">{row.s}</span> : <Han w={row} className="rh" />}</button> {!row.word && <Pinyin p={row.p} />}</> },
+      { colKey: 's', title: 'Word', width: '42%', cell: ({ row }) => <><button className="lk" onClick={() => open(row)}>{row.word ? <span className="zh" lang="zh">{row.s}</span> : <Han w={row} className="rh" />}</button> {!row.word && <Reading w={wordOf(row.id) ?? row} />}</> },
       { colKey: 'd', title: 'Definition', ellipsis: true, cell: ({ row }) => gloss(row) || (row.word ? `For ${row.word.split('|')[1]}` : '') },
       { colKey: 'due', title: 'Next', width: 84, cell: ({ row }) => (!row.reps && !row.lapses ? 'New' : row.due <= Date.now() ? 'Due' : new Date(row.due).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })) }]} />
     {name && <Dialog visible header={name.old ? 'Rename category' : 'New category'} confirmBtn="Save" cancelBtn="Cancel" onConfirm={rename} onClose={() => setName(null)}><Input autofocus value={name.value} maxlength={40} onChange={(value) => setName((n) => ({ ...n, value }))} onEnter={rename} placeholder="Class, week 6" /></Dialog>}

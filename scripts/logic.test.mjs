@@ -5,10 +5,11 @@ import { pretty, parseQuery, matches } from '../src/pinyin.js';
 import { schedule } from '../src/srs.js';
 import * as dict from '../src/dict.js';
 import { initShapes, recognize } from '../src/draw.js';
+import { indexMeaning, initMeaning, near } from '../src/meaning.js';
 
 const load = (n) => JSON.parse(readFileSync(new URL(`../public/data/${n}.json`, import.meta.url)));
 const shapes = load('shapes');
-before(() => { dict.init({ words: load('words'), chars: load('chars'), examples: load('examples'), simp: load('simp') }); initShapes(shapes); });
+before(() => { dict.init({ words: load('words'), chars: load('chars'), examples: load('examples'), simp: load('simp'), english: load('english') }); initShapes(shapes); });
 const top = (q, mode) => dict.search(q, mode).hits.slice(0, 5).map((w) => w.s);
 
 test('pinyin marks', () => {
@@ -20,12 +21,22 @@ test('search', () => {
   assert.equal(top('hai3')[0], '海'); assert.equal(top('women')[0], '我们'); assert.equal(dict.search('women').kind, 'pinyin'); assert.ok(dict.search('women').other > 0);
   assert.ok(top('women', 'english').some((s) => /女|妇/.test(s)));
   for (const [q, s] of [['ocean', '海'], ['to study', '学'], ['library', '图书馆'], ['snow', '雪'], ['day', '天']]) { const r = dict.search(q); assert.equal(r.kind, 'english', q); assert.ok(top(q).some((x) => x.includes(s)), `${q}: ${top(q)}`); }
-  assert.ok(top('nv3').includes('女')); assert.ok(top('学*').every((s) => s.startsWith('学'))); assert.equal(dict.search('zzzz').hits.length, 0); assert.equal(dict.search('(').hits.length, 0);
+  assert.ok(top('nv3').includes('女')); assert.ok(top('学*').every((s) => s.startsWith('学'))); assert.equal(dict.search('qqvv').hits.length, 0); assert.equal(dict.search('(').hits.length, 0);
   assert.equal(top('中⽂')[0], '中文');
   assert.ok(top('我们去海边吧').includes('海边'));
 });
+test('loose typing', () => {
+  for (const [q, s] of [['xh', '喜欢'], ['bj', '北京'], ['xihaun', '喜欢'], ['sanghai', '上海'], ['ni hau', '你好'], ['喜huan', '喜欢'], ['wo爱ni', '我爱你'], ['resturant', '餐厅'], ['tomorow', '明天'], ['wmen', '我们']]) assert.equal(top(q)[0], s, `${q}: ${top(q)}`);
+  assert.equal(dict.search('freind').fixed, 'friend'); assert.equal(dict.search('friend').fixed, undefined);
+});
+test('by meaning', () => {
+  const file = (n) => readFileSync(new URL(`../public/data/${n}`, import.meta.url)), bin = file('meaning.bin'); initMeaning(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length), file('meaning.txt').toString());
+  indexMeaning(load('words').map((w) => [w[3], ...(w[10] ?? []).map((m) => m[1])].join('/')));
+  for (const [q, s] of [['feeling homesick', '想家'], ['fear of heights', '恐高症'], ['where is the bathroom', '卫生间'], ['birthday caek', '生日蛋糕']]) { const r = dict.search(q); assert.ok((r.loose ? dict.merge(r, near(r.fixed ?? q)) : r).hits.slice(0, 6).some((w) => w.s === s), q); }
+  assert.deepEqual(near(''), []); assert.deepEqual(near('qqvv'), []);
+});
 test('reading', () => { assert.deepEqual(dict.segment('我每天去图书馆学习。'), ['我', '每天', '去', '图书馆', '学习', '。']);
-  for (const x of ['他 在 研究 生命 的 起源', '结婚 的 和 尚未 结婚 的', '我们 在 野生 动物园 玩', '乒乓球 拍卖 完 了', '發展 中國 家庭 教育']) assert.deepEqual(dict.segment(x.replaceAll(' ', '')), x.split(' '));
+  for (const x of ['他 在 研究 生命 的 起源', '结婚 的 和 尚未 结婚 的', '我们 在 野生动物园 玩', '乒乓球 拍卖 完 了', '發展 中國 家庭 教育']) assert.deepEqual(dict.segment(x.replaceAll(' ', '')), x.split(' '));
   assert.deepEqual(dict.segment('ok 𠂉!'), ['o', 'k', ' ', '𠂉', '!']); assert.deepEqual(dict.segment(''), []);
   assert.equal(dict.sentenceAt('我来了。“你好吗？”他说。', 6), '“你好吗？”'); assert.equal(dict.sentenceAt('没有标点', 2), '没有标点');
   assert.equal(dict.pinyinOf('我看着你。'), 'wo3 kan4 zhe5 ni3');

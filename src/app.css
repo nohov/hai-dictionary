@@ -1,12 +1,12 @@
-:root{--ink:var(--td-text-color-primary);--dim:var(--td-text-color-secondary);--line:var(--td-component-stroke);--t1:#c62828;--t2:#197030;--t3:#1f4fd1;--t4:#8224a8;--t0:var(--dim);--t5:var(--dim);--sel:var(--td-bg-color-component);--on:var(--td-brand-color);--han:"PingFang SC","Microsoft YaHei UI","Microsoft YaHei","Noto Sans SC",sans-serif}
-:root[theme-mode=dark]{color-scheme:dark;--on:#96bbf8;--t1:#ff8a82;--t2:#5ccb78;--t3:#8ab4ff;--t4:#d69bff}
+:root{--ink:var(--td-text-color-primary);--dim:var(--td-text-color-secondary);--line:var(--td-component-stroke);--t1:#c62828;--t2:#197030;--t3:#1f4fd1;--t4:#8224a8;--t6:#8a5a00;--t0:var(--dim);--t5:var(--dim);--sel:var(--td-bg-color-component);--on:var(--td-brand-color);--han:"PingFang SC","Microsoft YaHei UI","Microsoft YaHei","Noto Sans SC",sans-serif}
+:root[theme-mode=dark]{color-scheme:dark;--on:#96bbf8;--t1:#ff8a82;--t2:#5ccb78;--t3:#8ab4ff;--t4:#d69bff;--t6:#e0b050}
 :root[data-font=kai]{--han:"Kaiti SC","STKaiti","KaiTi",serif}:root[data-font=song]{--han:"Songti SC","STSong","SimSun",serif}
 *{box-sizing:border-box;min-width:0}
 html,body,#root{height:100%}
 body{margin:0;background:var(--td-bg-color-page);color:var(--ink);font:14px/1.57 var(--td-font-family),sans-serif;overflow:hidden}
 h1,h2,p,ol{margin:0;padding:0}h2{font-size:22px;line-height:30px;font-weight:600}
 .dim{color:var(--dim)}.pad16{padding:16px}.boot{display:grid;place-items:center;height:100%}
-.t1{color:var(--t1)}.t2{color:var(--t2)}.t3{color:var(--t3)}.t4{color:var(--t4)}.t5,.t0{color:var(--dim)}
+.t1{color:var(--t1)}.t2{color:var(--t2)}.t3{color:var(--t3)}.t4{color:var(--t4)}.t6{color:var(--t6)}.t5,.t0{color:var(--dim)}
 .py{font-family:-apple-system,"Segoe UI",sans-serif}.cl{margin:-8px 0 18px}.t-card__header+.t-card__body{padding-top:8px}
 kbd{font:inherit;opacity:.75}
 :focus-visible{outline:2px solid var(--td-brand-color);outline-offset:-2px}article:focus,.study:focus,.text:focus{outline:none}
@@ -86,3 +86,9 @@ div.grid{cursor:crosshair;touch-action:none}.practice{display:grid;gap:14px;just
 @container entry (min-width:1040px){.stack:has(.col+.col:not(:empty)){grid-template-columns:1fr 1fr;max-width:1680px}}
 @container card (max-width:440px){.txt{display:none}.t-button:has(.txt){width:32px;padding:0}.t-button .t-button__text:has(.txt){display:none}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+.py.other{opacity:.75}.py small{font-size:12px;color:var(--dim)}
+.src{color:var(--dim);font-size:13px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}.src:hover{color:var(--ink)}.src+.src{margin-left:12px}.from{margin:-6px 0 16px}.t-card .from:last-child{margin:8px 0 0}.t-card .defs{margin-top:0}.entry .defs{margin-top:16px}
+.moe{font-family:var(--han);max-width:66ch}.moe .body{white-space:pre-line;font-size:17px;line-height:29px;margin:4px 0 10px}.entry .moe{margin:16px 0 18px}.moe>div+div{margin-top:16px}
+.kinds{margin:0;display:grid;gap:8px 24px;grid-template-columns:repeat(auto-fill,minmax(min(210px,100%),1fr))}.kinds dt{color:var(--dim);font-size:13px}.kinds dd{margin:0;font-size:16px;overflow-wrap:anywhere}
+.set small:not(.bad){display:block;color:var(--dim);max-width:270px;line-height:18px}.learn{width:210px;flex:none}.hello .set{margin-top:24px}
+.t-card__title .src{font-size:14px;font-weight:600}.row .py.other{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row .py.other small{display:inline}

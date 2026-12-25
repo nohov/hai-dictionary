@@ -28,7 +28,9 @@ for l in gzip.open('data-src/cedict.gz', 'rt', encoding='utf-8'):
     words.append([t, s, p, d, level, q, pos, used.get(s, 0)])
     if len(t) == len(s):
         for a, b in zip(t, s): t2s[a][b] += 1
-simp = {a: c.most_common(1)[0][0] for a, c in t2s.items()}
+as_simp = collections.Counter()  # 么 is the everyday 么 of 什么, and only rarely the traditional form of 幺
+for c in t2s.values(): as_simp.update(c)
+simp = {a: b for a, c in t2s.items() for b, n in [c.most_common(1)[0]] if a == b or as_simp[a] - c[a] <= n}
 to_simp = lambda x: ''.join(simp.get(c, c) for c in x)
 
 # Example sentences: [Chinese, English, Tatoeba id], short ones only
@@ -75,6 +77,11 @@ for f in os.listdir(STROKES):
     shapes[f[0]] = [six(m) for m in d['medians']]
     shutil.copy(f'{STROKES}/{f}', f'{OUT}/strokes/{ord(f[0]):x}.json')
 
+from sources import add
+add(words, ex, simp, used, dump, OUT, HAN)
+from english import index
+index(words, ex, simp, used, dump, HAN)
 shutil.copy(f'{STROKES}/ARPHICPL.TXT', OUT)
+for f in ('meaning.bin', 'meaning.txt', 'LICENSES.txt'): shutil.copy(f'data-src/{f}', OUT)
 dump('words.json', words); dump('examples.json', ex); dump('chars.json', chars); dump('shapes.json', shapes); dump('simp.json', {a: b for a, b in simp.items() if a != b})
 print(f'{len(words)} words ({skipped} lines skipped), {len(ex)} examples, {len(chars)} characters, {len(shapes)} stroke shapes')

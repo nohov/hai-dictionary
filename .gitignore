@@ -10,3 +10,4 @@ electron/ocr
 screenshots
 launch/posts.md
 launch/extra
+__pycache__/

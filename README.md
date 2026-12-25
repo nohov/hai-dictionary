@@ -6,7 +6,8 @@ A free Chinese dictionary, reader and flashcard app for Mac and Windows. Works o
 
 ![Reading a Chinese story with unknown words marked](launch/shots/reader.webp)
 
-- Search about 125,000 entries by characters, pinyin or English
+- Search about 339,000 entries by characters, sound or English, with typos, first letters (`xh`) or a description ("feeling homesick"). Every definition names its source and links to it
+- Mandarin (pinyin or zhuyin), Cantonese, Hokkien, Teochew, Hakka, Shanghainese and more
 - Find a character by drawing it, or by its parts
 - Read TXT, PDF, EPUB and DOCX files with the words you don't know marked
 - Save words and sentences as flashcards

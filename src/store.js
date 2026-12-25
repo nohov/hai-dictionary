@@ -4,7 +4,7 @@ import { plain } from './pinyin.js';
 
 // Saved in localStorage, which every window of the app shares.
 // shortcut: localStorage holds roughly 20,000 cards, move to a database file beyond that.
-const BASE = { cards: [], cats: ['Unfiled'], lastCat: 'Unfiled', history: [], known: {}, settings: { theme: 'system', script: 'simp', colorChars: false, readerSize: 22, readerPinyin: 'off', marks: true, hsk: 0, font: 'sans', listWidth: 290, zoom: 1 } };
+const BASE = { cards: [], cats: ['Unfiled'], lastCat: 'Unfiled', history: [], known: {}, settings: { theme: 'system', kind: 'cmn', script: 'simp', colorChars: false, readerSize: 22, readerPinyin: 'off', marks: true, hsk: 0, font: 'sans', listWidth: 290, zoom: 1 } };
 const cache = {}, listeners = new Set();
 export function get(k) {
   if (!(k in cache)) {

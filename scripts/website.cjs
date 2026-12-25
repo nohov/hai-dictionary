@@ -4,6 +4,7 @@ const { app, BrowserWindow } = require('electron'), http = require('http'), fs =
 const root = path.join(__dirname, '../launch/site'), out = process.argv[2], TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png' };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)); let failed = 0, block = '';
 const ok = (name, pass, more = '') => { if (!pass) failed++; console.log(pass ? 'ok   ' : 'FAIL ', name, pass ? '' : JSON.stringify(more)); };
+app.dock?.hide(); // nothing shows on the Mac
 app.whenReady().then(async () => {
   const server = http.createServer((q, r) => { let f = path.join(root, decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (f.endsWith('/')) f += 'index.html'; if (!f.startsWith(root) || !fs.existsSync(f) || (block && f.includes(block))) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': TYPES[path.extname(f)] ?? 'application/octet-stream', 'cache-control': 'no-store' }); fs.createReadStream(f).pipe(r); }).listen(0, '127.0.0.1');
   await new Promise((r) => server.once('listening', r));

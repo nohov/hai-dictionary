@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Hai: Chinese lookup",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Point at Chinese on any page to see its meaning. Works offline, and sends saved words to the Hai app.",
   "permissions": ["storage"],
   "background": { "service_worker": "background.js" },

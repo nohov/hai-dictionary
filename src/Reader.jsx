@@ -3,9 +3,8 @@ import { Button, Card, Dialog, Input, Popconfirm, Popup, Radio, RadioGroup, Sele
 import { ChevronLeftIcon, DeleteIcon, FileIcon } from 'tdesign-icons-react';
 import { isHan, lookup, segment, sentenceAt } from './dict.js';
 import { paragraphs, readFile } from './files.js';
-import { syllables } from './pinyin.js';
 import { docs, set, useStore } from './store.js';
-import { Entry, fail, useStatus } from './ui.jsx';
+import { Entry, fail, reading, useStatus } from './ui.jsx';
 
 const tokens = (text) => { let i = 0; return segment(text).map((x) => ({ x, i: (i += x.length) - x.length })); };
 function step(paras, sel, dir) {
@@ -29,7 +28,7 @@ function pieces(el) {
 /** One range per text node, so marks never cover the pinyin. */
 const rangesOf = (parts, i, n) => parts.filter(([node, at]) => at < i + n && at + node.length > i).map(([node, at]) => { const r = new Range(); r.setStart(node, Math.max(0, i - at)); r.setEnd(node, Math.min(node.length, i + n - at)); return r; });
 const Para = memo(({ text, list, show }) => <p>{!show ? text : list.map(({ x, i }) => {
-  const [w] = isHan(x) ? lookup(x) : [], s = w && show(x) ? syllables(w.p) : [], chars = [...x];
+  const [w] = isHan(x) ? lookup(x) : [], s = w && show(x) ? reading(w).list : [], chars = [...x];
   return chars.length === s.length ? chars.map((c, k) => <ruby key={i + k}>{c}<rt className={`t${s[k].tone}`}>{s[k].text}</rt></ruby>) : x;
 })}</p>);
 const AROUND = 6;
@@ -90,7 +89,7 @@ function Doc({ doc, onBack, onSelect }) {
   };
   const panel = <div className="settings view">
     <div className="set"><span>Text size</span><Slider min={16} max={40} value={readerSize} onChange={put('readerSize')} /></div>
-    <div className="set"><span>Pinyin above</span><RadioGroup variant="default-filled" value={readerPinyin} onChange={put('readerPinyin')}><Radio.Button value="off">Off</Radio.Button><Radio.Button value="new">Not known</Radio.Button><Radio.Button value="all">All</Radio.Button></RadioGroup></div>
+    <div className="set"><span>Pronunciation above</span><RadioGroup variant="default-filled" value={readerPinyin} onChange={put('readerPinyin')}><Radio.Button value="off">Off</Radio.Button><Radio.Button value="new">Not known</Radio.Button><Radio.Button value="all">All</Radio.Button></RadioGroup></div>
     <div className="set"><span>Mark words I don’t know</span><Switch size="large" aria-label="Mark words I don’t know" value={marks} onChange={put('marks')} /></div>
     <div className="set"><span>I already know HSK words up to</span><Select style={{ width: 110 }} value={hsk} onChange={put('hsk')} options={[0, 1, 2, 3, 4, 5, 6, 7].map((n) => ({ value: n, label: n === 0 ? 'None' : n === 7 ? 'All' : `HSK ${n}` }))} /></div>
     <p className="legend"><span className="k new">New</span><span className="k learning">Saved, still learning</span><span>Plain: known</span></p>

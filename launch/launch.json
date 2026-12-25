@@ -1,10 +1,10 @@
 {
   "name": "Hai",
   "title": "Hai - free Chinese dictionary, reader and flashcards for Mac and Windows",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "repo": "nohov/hai-dictionary",
   "headline": "The Chinese dictionary for your computer",
-  "summary": "Look up words, read Chinese with the hard ones marked, and turn them into flashcards. Works offline on Mac and Windows.",
+  "summary": "Look up Mandarin, Cantonese, Hokkien and more, read Chinese with the hard ones marked, and turn words into flashcards. Works offline on Mac and Windows.",
   "note": "Free, with no account. Needs an M1 Mac or newer, or 64-bit Windows.",
   "accent": "#1f4fd1",
   "accentDark": "#96bbf8",
@@ -19,19 +19,22 @@
     "hsk",
     "pinyin",
     "electron",
-    "react"
+    "react",
+    "cantonese",
+    "hokkien",
+    "jyutping"
   ],
   "downloads": [
     {
       "os": "Mac",
-      "file": "release/Hai-0.1.1-arm64-mac.zip",
+      "file": "release/Hai-0.2.0-arm64-mac.zip",
       "needs": "Apple silicon (M1 or later)",
       "signed": false,
       "firstOpen": "Unzip it, move Hai to Applications and open it. When the warning appears, choose Done. Then go to System Settings > Privacy & Security, scroll down and choose Open Anyway."
     },
     {
       "os": "Windows",
-      "file": "release/Hai-0.1.1-win.zip",
+      "file": "release/Hai-0.2.0-win.zip",
       "needs": "64-bit, tested on Windows 10",
       "signed": false,
       "firstOpen": "Unzip the folder and open Hai.exe. If a blue box says Windows protected your PC, choose More info, then Run anyway."
@@ -75,12 +78,16 @@
       "You can try the browser version on a phone. The full app is for computers. Words saved in the browser stay in that browser and do not move to the app by themselves."
     ],
     [
+      "Which kinds of Chinese does it cover?",
+      "Mandarin (pinyin or zhuyin) and Cantonese are the most complete. You can also search by sound in Hokkien, Teochew, Hakka, Shanghainese and several others, with fewer words. About 77,000 of the entries, mostly literary words, are defined only in Chinese."
+    ],
+    [
       "Where does my data go?",
       "Nowhere. Your cards, history and documents stay on your computer."
     ],
     [
       "Where do the definitions come from?",
-      "From CC-CEDICT, an open dictionary with about 125,000 entries. Example sentences come from Tatoeba, written and translated by volunteers, so a few are odd or wrong."
+      "From published dictionaries: CC-CEDICT, CC-Canto, Wiktionary, Unihan and Taiwan's Ministry of Education dictionary. Together they make about 339,000 entries, 263,000 of them with English. Every definition names its source and links to it. Example sentences come from Tatoeba and Wiktionary, written by volunteers, so a few are odd or wrong."
     ],
     [
       "Is the pinyin always right?",
@@ -91,5 +98,5 @@
       "Yes. Hai imports text files with a word, pinyin and meaning on each line, separated by tabs, and exports the same format."
     ]
   ],
-  "credits": "Dictionary: CC-CEDICT (CC BY-SA 4.0). Examples: Tatoeba (CC BY 2.0 FR). Characters and strokes: Make Me a Hanzi. HSK levels: complete-hsk-vocabulary. Hai is an independent project."
+  "credits": "Dictionaries: CC-CEDICT (CC BY-SA 4.0), CC-Canto by Pleco Software (CC BY-SA 3.0), Wiktionary (CC BY-SA 4.0), 中華民國教育部《重編國語辭典修訂本》(CC BY-ND 3.0 TW). Examples: Tatoeba (CC BY 2.0 FR). Characters and strokes: Make Me a Hanzi. HSK levels: complete-hsk-vocabulary. Hai is an independent project."
 }

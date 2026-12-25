@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Button, Card, Dialog, Input, Link, Popconfirm, Radio, RadioGroup, Switch, Tooltip } from 'tdesign-react';
+import { Button, Card, Dialog, Input, Link, Popconfirm, Radio, RadioGroup, Select, Switch, Tooltip } from 'tdesign-react';
 import { BookIcon, BookmarkIcon, ChevronLeftIcon, ChevronRightIcon, CreditcardIcon, DownloadIcon, Edit1Icon, HistoryIcon, PinIcon, ScanIcon, SearchIcon, SettingIcon } from 'tdesign-icons-react';
 import Cards from './Cards.jsx';
 import Find from './Find.jsx';
 import Reader from './Reader.jsx';
-import { key, search } from './dict.js';
+import { D, KINDS, key, merge, search } from './dict.js';
 import { addCards, get, set, useStore, wordCard, wordOf } from './store.js';
-import { copyEntry, Entry, EntryCard, fail, K, keepSentence, mac, notify, Row, save, speak, toggleKnown, useDark } from './ui.jsx';
+import { copyEntry, Entry, EntryCard, fail, K, keepSentence, mac, notify, Row, save, speakWord, toggleKnown, useDark } from './ui.jsx';
 
 const params = new URLSearchParams(location.search);
 const recent = (history, n) => [...new Set(history.map((h) => h.id))].slice(0, n).map(wordOf).filter(Boolean);
@@ -14,7 +14,8 @@ const move = (hits, cur, d) => hits[Math.max(0, Math.min(hits.length - 1, hits.i
 
 const ZOOMS = [[1, 'Normal'], [1.15, 'Large'], [1.3, 'Larger'], [1.5, 'Largest']];
 function useTheme() {
-  const { theme, font, zoom } = useStore('settings'), dark = useDark();
+  const { theme, font, zoom, kind } = useStore('settings'), dark = useDark();
+  D.kind = kind;
   useEffect(() => { window.desk?.theme(theme); }, [theme]);
   useLayoutEffect(() => { document.documentElement.setAttribute('theme-mode', dark ? 'dark' : 'light'); }, [dark]); // before anything reads the new colors
   useEffect(() => { window.desk?.zoom(zoom); document.documentElement.style.setProperty('--zoom', zoom); }, [zoom]);
@@ -38,6 +39,8 @@ function KeyField({ label, value, bad, onChange }) {
   };
   return <div className="set"><span>{label}{bad && <small className="bad">In use by another app</small>}</span><Button theme="default" variant="outline" className="keys" aria-label={`${label}: ${value ? pretty(value) : 'off'}. Press new keys to change it.`} onFocus={() => setOn(true)} onBlur={() => setOn(false)} onKeyDown={down}>{on ? `${value ? pretty(value) : 'Off'} · press new keys` : value ? pretty(value) : 'Off'}</Button></div>;
 }
+const LEARN = [{ value: 'cmn', label: 'Mandarin, pinyin' }, { value: 'zhu', label: 'Mandarin, zhuyin' }, ...Object.entries(KINDS).filter(([k]) => k !== 'twn').map(([value, [name]]) => ({ value, label: name }))];
+const Learning = () => <Select className="learn" aria-label="Chinese you are learning" value={useStore('settings').kind} options={LEARN} onChange={(v) => set('settings', (s) => ({ ...s, kind: v }))} />;
 function Settings({ onClose }) {
   const s = useStore('settings'), put = (k) => (v) => set('settings', (x) => ({ ...x, [k]: v }));
   const [keys, setKeys] = useState(null);
@@ -46,11 +49,12 @@ function Settings({ onClose }) {
   return <Dialog visible header="Settings" width={560} footer={null} onClose={onClose}><div className="settings">
     <div className="set"><span>Appearance</span><Pick k="theme" options={[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]} /></div>
     <div className="set"><span>Interface size</span><Pick k="zoom" options={ZOOMS} /></div>
+    <div className="set"><span>Chinese you’re learning<small>Changes how words are read, searched and spoken. If a word has no reading in it, you see Mandarin.</small></span><Learning /></div>
     <div className="set"><span>Characters</span><Pick k="script" options={[['simp', 'Simplified'], ['trad', 'Traditional']]} /></div>
     <div className="set"><span>Chinese font</span><Pick k="font" options={[['sans', 'Modern'], ['kai', 'Kai'], ['song', 'Song']]} /></div>
     <div className="set"><span>Color characters by tone</span><Switch size="large" aria-label="Color characters by tone" value={s.colorChars} onChange={put('colorChars')} /></div>
     {keys && <>{shortcut('quick', 'Quick lookup from any app')}{mac && shortcut('capture', 'Read text on screen')}</>}
-    <p className="dim">Dictionary: <Link href="https://cc-cedict.org" target="_blank">CC-CEDICT</Link> (CC BY-SA 4.0). Examples: <Link href="https://tatoeba.org" target="_blank">Tatoeba</Link> (CC BY 2.0 FR), some converted to simplified. Characters and strokes: <Link href="https://github.com/skishore/makemeahanzi" target="_blank">Make Me a Hanzi</Link>. HSK levels: complete-hsk-vocabulary. Interface: TDesign. Hai is an independent app and is not connected with Pleco.</p>
+    <p className="dim">Nothing in the dictionary is written by Hai. Every definition names its source and links to it. English: <Link href="https://cc-cedict.org" target="_blank">CC-CEDICT</Link> (CC BY-SA 4.0), <Link href="https://cantonese.org" target="_blank">CC-Canto</Link> by Pleco (CC BY-SA 3.0) and <Link href="https://en.wiktionary.org" target="_blank">Wiktionary</Link> (CC BY-SA 4.0). Chinese: <Link href="https://dict.revised.moe.edu.tw" target="_blank">中華民國教育部《重編國語辭典修訂本》</Link> (CC BY-ND 3.0 TW). Examples: <Link href="https://tatoeba.org" target="_blank">Tatoeba</Link> (CC BY 2.0 FR), some converted to simplified. Characters and strokes: <Link href="https://github.com/skishore/makemeahanzi" target="_blank">Make Me a Hanzi</Link>. English search: Wiktionary’s translation tables, <Link href="https://bond-lab.github.io/cow/" target="_blank">Chinese Open WordNet</Link>, <Link href="https://wordnet.princeton.edu" target="_blank">WordNet</Link> and Tatoeba. Rare characters: <Link href="https://www.unicode.org/charts/unihan.html" target="_blank">Unihan</Link>. Meaning search: <Link href="https://huggingface.co/minishlab/potion-base-8M" target="_blank">potion-base-8M</Link> (MIT). HSK levels: complete-hsk-vocabulary. Interface: TDesign. Hai is an independent app and is not connected with Pleco.</p>
   </div></Dialog>;
 }
 function History({ onOpen }) {
@@ -64,11 +68,26 @@ export function SearchBox({ q, setQ, onKey, inputRef }) {
 }
 /** Holds the typed text, and the last finished text that search uses. */
 function useQuery(initial = '') {
-  const [text, setText] = useState(initial), [query, setQuery] = useState(initial), [mode, setMode] = useState('auto');
+  const [text, setText] = useState(initial), [query, setQuery] = useState(initial), [mode, setMode] = useState('auto'), { kind } = useStore('settings');
   const change = useCallback((v, composing) => { setText(v); if (!composing) { setQuery(v); setMode('auto'); } }, []);
-  return { text, query, mode, setMode, change, result: useMemo(() => search(query, mode), [query, mode]) };
+  const found = useMemo(() => search(query, mode, kind), [query, mode, kind]), [meant, setMeant] = useState(null);
+  useEffect(() => { // typing goes on while the background worker compares meanings
+    if (!found.loose || query.trim().length < 4) return;
+    let live = true; const t = setTimeout(() => meaning(found.fixed ?? query).then((hits) => live && hits.length && setMeant({ found, hits })), 120);
+    return () => { live = false; clearTimeout(t); };
+  }, [found]);
+  return { text, query, mode, setMode, change, result: useMemo(() => (meant?.found === found ? merge(found, meant.hits) : found), [found, meant]) };
 }
-const Switcher = ({ r, setMode }) => (r.kind === 'pinyin' || r.kind === 'english') && r.other > 0 && <RadioGroup size="small" variant="default-filled" value={r.kind} onChange={setMode}><Radio.Button value="pinyin">Pinyin</Radio.Button><Radio.Button value="english">English</Radio.Button></RadioGroup>;
+let helper, asked = 0; const waiting = new Map();
+function meaning(text) {
+  if (!helper) {
+    helper = new Worker(new URL('./meaning.worker.js', import.meta.url), { type: 'module' });
+    helper.onmessage = ({ data }) => { waiting.get(data.id)?.(data.hits); waiting.delete(data.id); };
+    helper.onerror = () => { waiting.forEach((done) => done([])); waiting.clear(); helper = null; };
+  }
+  return new Promise((done) => { waiting.set(++asked, done); helper.postMessage({ id: asked, text, base: new URL('data/', document.baseURI).href }); });
+}
+const Switcher = ({ r, setMode }) => (r.kind === 'pinyin' || r.kind === 'english') && r.other > 0 && <RadioGroup size="small" variant="default-filled" value={r.kind} onChange={setMode}><Radio.Button value="pinyin">{KINDS[get('settings').kind]?.[0] ?? 'Pinyin'}</Radio.Button><Radio.Button value="english">English</Radio.Button></RadioGroup>;
 
 /** One line of the sidebar. Words can be dropped on a category. */
 function NavItem({ icon, label, n, k, on, onGo, onWord }) {
@@ -98,13 +117,14 @@ export function Main() {
     else if (action === 'word') open(words[0]);
     else try { const r = addCards(words.map((w) => wordCard(w))); setCat(null); setView('cards'); notify('success', `${r.added} ${r.added === 1 ? 'word' : 'words'} added from your browser${r.skipped ? `, ${r.skipped} already saved` : ''}`, 6000); } catch (e) { fail(e); }
   } };
+  useEffect(() => { if (!window.desk) return; const t = setTimeout(() => meaning(''), 1500); return () => clearTimeout(t); }, []); // the app has the files already, the website waits until they are needed
   const cmd = useRef(null);
   cmd.current = (name) => {
     if (studying && name !== 'play') return;
     const w = studying || view === 'reader' ? readerWord.current?.w : view === 'dict' ? cur : null;
     ({ search: focusSearch, find: () => setFinding((f) => !f), settings: () => setSettings(true), dict: () => setView('dict'), reader: () => setView('reader'), cards: () => { setCat(null); setView('cards'); }, history: () => setView('history'),
       openfile: () => { setView('reader'); setTimeout(() => opener.current?.(), 50); }, back: () => setNav((n) => ({ ...n, i: Math.max(Math.min(0, n.i), n.i - 1) })), forward: () => setNav((n) => ({ ...n, i: Math.min(n.stack.length - 1, n.i + 1) })),
-      save: () => w && save(w), play: () => w && speak(w.s), copy: () => w && copyEntry(w), known: () => w && toggleKnown(w), sentence: () => view === 'reader' && w && readerWord.current.sentence && keepSentence(readerWord.current.sentence, w) })[name]?.();
+      save: () => w && save(w), play: () => w && speakWord(w), copy: () => w && copyEntry(w), known: () => w && toggleKnown(w), sentence: () => view === 'reader' && w && readerWord.current.sentence && keepSentence(readerWord.current.sentence, w) })[name]?.();
   };
   useEffect(() => { focusSearch(); const off = [window.desk?.onCmd((c) => cmd.current(c)), window.desk?.onWord((id) => { const w = wordOf(id); if (w) open(w); }), window.desk?.onLink(links)]; links(); if (start && !VIEWS.includes(start)) cmd.current(start); return () => off.forEach((f) => f?.()); }, []);
   const keyDown = (e) => {
@@ -132,11 +152,11 @@ export function Main() {
     </nav>
     <main>
       {view === 'dict' && <div className="dict" style={{ '--list': `${settings.listWidth}px` }}>
-        <div className="list" ref={list}><div className="lhead"><span className="dim" role="status">{!S.query.trim() ? (hits.length ? 'Recent' : '') : `${hits.length === 200 ? '200+' : hits.length} ${hits.length === 1 ? 'result' : 'results'}`}</span><Switcher r={S.result} setMode={S.setMode} /></div>
+        <div className="list" ref={list}><div className="lhead"><span className="dim" role="status">{!S.query.trim() ? (hits.length ? 'Recent' : '') : `${hits.length === 200 ? '200+' : hits.length} ${hits.length === 1 ? 'result' : 'results'}${S.result.fixed ? ` for “${S.result.fixed}”` : ''}`}</span><Switcher r={S.result} setMode={S.setMode} /></div>
           {hits.map((w) => <Row key={key(w)} w={w} on={w === cur} onClick={() => { replace(w); }} />)}
           {S.query.trim() && !hits.length && <p className="dim pad16">Nothing matches “{S.query.trim()}”. Check the spelling, leave out the tones, or draw the character.</p>}</div>
         <div className="split" role="separator" aria-orientation="vertical" aria-label="Resize results" aria-valuenow={settings.listWidth} aria-valuemin={200} aria-valuemax={520} tabIndex={0} onPointerDown={drag} onKeyDown={nudge} onDoubleClick={() => set('settings', (s) => ({ ...s, listWidth: 290 }))} />
-        <article className="scroll" tabIndex={-1} ref={entry} aria-label="Entry">{cur ? <Entry w={cur} onOpen={go} /> : <div className="hello"><h2>Look up a word</h2><p className="dim">Type characters, pinyin or English. Tones are optional.</p><div className="btns">{['学习', 'nǐ hǎo', 'ocean'].map((x) => <Button key={x} theme="default" onClick={() => type(x, false)}>{x}</Button>)}</div></div>}</article>
+        <article className="scroll" tabIndex={-1} ref={entry} aria-label="Entry">{cur ? <Entry w={cur} onOpen={go} /> : <div className="hello"><h2>Look up a word</h2><p className="dim">Type characters, pinyin or English. Tones are optional.</p><div className="btns">{['学习', 'nǐ hǎo', 'ocean'].map((x) => <Button key={x} theme="default" onClick={() => type(x, false)}>{x}</Button>)}</div><p className="set"><span>I’m learning</span><Learning /></p></div>}</article>
       </div>}
       {view === 'reader' && <Reader opener={opener} onSelect={(w, sentence) => { readerWord.current = w && { w, sentence }; }} />}
       {view === 'cards' && <Cards onCard={(w) => { readerWord.current = w && { w }; }} cat={cat} setCat={setCat} onOpen={open} setBusy={setStudying} />}
@@ -153,7 +173,7 @@ export function Quick() {
   state.current = { cur };
   const focus = () => { const el = document.querySelector('.q input'); el?.focus(); el?.select(); };
   useEffect(() => { setCur(S.result.hits[0]); scroller.current?.scrollTo(0, 0); }, [S.result]);
-  useEffect(() => { focus(); const off = [window.desk?.onQuick((t) => { S.change(t, false); setTimeout(focus, 0); }), window.desk?.onCmd((c) => { const w = state.current.cur; if (w) ({ save, play: () => speak(w.s), copy: copyEntry, known: toggleKnown })[c]?.(w); })]; return () => off.forEach((f) => f?.()); }, []);
+  useEffect(() => { focus(); const off = [window.desk?.onQuick((t) => { S.change(t, false); setTimeout(focus, 0); }), window.desk?.onCmd((c) => { const w = state.current.cur; if (w) ({ save, play: () => speakWord(w), copy: copyEntry, known: toggleKnown })[c]?.(w); })]; return () => off.forEach((f) => f?.()); }, []);
   const keys = (e) => {
     const d = { ArrowDown: 1, ArrowUp: -1 }[e.key];
     if (e.key === 'Escape') window.desk?.hideQuick();
