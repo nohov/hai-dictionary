@@ -1,10 +1,10 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { Button, Card, Dialog, Input, Popconfirm, Popup, Radio, RadioGroup, Select, Slider, Switch, Textarea } from 'tdesign-react';
+import { Button, Card, Dialog, Input, Popup, Radio, RadioGroup, Select, Slider, Switch, Textarea } from 'tdesign-react';
 import { ChevronLeftIcon, DeleteIcon, FileIcon } from 'tdesign-icons-react';
 import { isHan, lookup, segment, sentenceAt } from './dict.js';
 import { paragraphs, readFile } from './files.js';
 import { docs, set, useStore } from './store.js';
-import { Entry, fail, reading, useStatus } from './ui.jsx';
+import { Entry, fail, reading, undoable, useStatus } from './ui.jsx';
 
 const tokens = (text) => { let i = 0; return segment(text).map((x) => ({ x, i: (i += x.length) - x.length })); };
 function step(paras, sel, dir) {
@@ -97,7 +97,7 @@ function Doc({ doc, onBack, onSelect }) {
   return <div className="reader"><section>
     <div className="rbar"><Button className="back" aria-label="Documents" variant="text" theme="default" icon={<ChevronLeftIcon />} onClick={onBack}>Documents</Button><strong>{doc.title}</strong>{seen.all > 0 && (hsk || Object.keys(marked).length ? <span className="dim">{Math.round((seen.known / seen.all) * 100)}% known<span className="wide"> on this page</span></span> : <Button theme="primary" variant="text" onClick={() => setOptions(true)}>Set your level</Button>)}<Popup trigger="click" placement="bottom-right" visible={options} onVisibleChange={setOptions} content={panel}><Button theme="default">View</Button></Popup></div>
     <div className="text" ref={box} tabIndex={0} role="document" aria-label={doc.title} data-pinyin={readerPinyin !== 'off' || undefined} lang={script === 'trad' ? 'zh-Hant' : 'zh-Hans'} style={{ fontSize: readerSize }} onClick={click} onKeyDown={keys} onScroll={scrolled}>{doc.paras.map((p, i) => { const on = readerPinyin !== 'off' && inView(i); return <Para key={i} text={p} list={on ? split(i) : null} show={on ? show : null} />; })}</div>
-  </section><aside className="scroll" aria-live="polite">{word ? <Entry w={word} sentence={sentence} onOpen={(w) => { setWord(w); onSelect(w, sentence); }} compact /> : <p className="dim pad16">Click a word, or press → to go word by word. Shift with ← or → shortens or extends the match.</p>}</aside></div>;
+  </section><aside className="scroll" aria-live="polite">{word ? <Entry w={word} sentence={sentence} onOpen={(w) => { setWord(w); onSelect(w, sentence); }} compact /> : <p className="dim pad16">Click a word to look it up.</p>}</aside></div>;
 }
 let last = null; // the open document, kept while you visit other screens
 export default function Reader({ onSelect, opener }) {
@@ -110,9 +110,9 @@ export default function Reader({ onSelect, opener }) {
   const input = <input ref={file} type="file" hidden accept=".txt,.md,.pdf,.epub,.docx" onChange={(e) => open(e.target.files[0])} />;
   if (doc) return <>{input}<Doc key={doc.id} doc={doc} onSelect={onSelect} onBack={() => setDoc(null)} /></>;
   return <div className="page scroll" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); open(e.dataTransfer.files[0]); }}>{input}
-    <h2>Reader</h2><p className="dim">Open a TXT, PDF, EPUB or DOCX file, or drop one here. Then click any word to look it up.</p>
-    <div className="btns"><Button loading={busy} onClick={() => file.current.click()}>Open file</Button><Button theme="default" onClick={() => setPaste({ title: '', text: '' })}>Paste text</Button></div>
-    {list?.length > 0 && <Card title="Documents">{list.map((d) => <div className="doc" key={d.id}><Button block variant="text" theme="default" icon={<FileIcon />} onClick={() => { const x = { ...d, at: Date.now() }; docs.put(x).catch(fail); setDoc(x); }}><span className="lbl2">{d.title}</span></Button><Popconfirm content="Delete this document from Hai? The original file stays where it is." onConfirm={() => docs.remove(d.id).then(refresh, fail)}><Button variant="text" theme="default" shape="square" aria-label={`Delete ${d.title}`} icon={<DeleteIcon />} /></Popconfirm></div>)}</Card>}
+    <div className="title"><h2>Reader</h2>{list?.length > 0 && <div className="btns"><Button size="large" loading={busy} onClick={() => file.current.click()}>Open file</Button><Button size="large" theme="default" onClick={() => setPaste({ title: '', text: '' })}>Paste text</Button></div>}</div>
+    {list?.length === 0 && <div className="blank"><h2>Read something in Chinese</h2><p className="dim">Open or drop a TXT, PDF, EPUB or Word file. Click any word to look it up.</p><div className="btns"><Button size="large" loading={busy} onClick={() => file.current.click()}>Open file</Button><Button size="large" theme="default" onClick={() => setPaste({ title: '', text: '' })}>Paste text</Button></div></div>}
+    {list?.length > 0 && <Card>{list.map((d) => <div className="doc" key={d.id}><Button block variant="text" theme="default" icon={<FileIcon />} onClick={() => { const x = { ...d, at: Date.now() }; docs.put(x).catch(fail); setDoc(x); }}><span className="lbl2">{d.title}</span></Button><Button variant="text" theme="default" shape="square" aria-label={`Remove ${d.title}`} icon={<DeleteIcon />} onClick={() => docs.remove(d.id).then(() => { refresh(); undoable('Document removed from Hai', () => docs.put(d).then(refresh, fail)); }, fail)} /></div>)}</Card>}
     {paste && <Dialog visible header="Paste text" confirmBtn={{ content: 'Read', disabled: !paste.text.trim() }} cancelBtn="Cancel" onClose={() => setPaste(null)} onConfirm={() => { const paras = paragraphs(paste.text); setPaste(null); add({ title: paste.title.trim() || paras[0].slice(0, 16), paras }).catch(fail); }}>
       <div className="stack"><Input value={paste.title} onChange={(title) => setPaste((p) => ({ ...p, title }))} placeholder="Title (optional)" /><Textarea value={paste.text} onChange={(text) => setPaste((p) => ({ ...p, text }))} autosize={{ minRows: 8, maxRows: 14 }} placeholder="Chinese text" /></div></Dialog>}
   </div>;

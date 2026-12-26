@@ -29,10 +29,17 @@ app.whenReady().then(async () => {
   await type('学习'); await sleep(500); const ink = () => js(`(()=>{const p=[...document.querySelectorAll('.grid svg path')].map(x=>getComputedStyle(x).stroke+getComputedStyle(x).fill);return p.some(x=>/255, 255, 255/.test(x))})()`);
   await setting({ theme: 'dark' }); await sleep(500); check('stroke diagrams follow a theme change', await ink()); await setting({ theme: 'light' }); await sleep(300);
 
-  await cmd('save'); await sleep(200); check('a saved card can be removed from its entry', await click('.entry button', 'Choose category') && (await js(`[...document.querySelectorAll('.t-dropdown__item')].some(x=>x.innerText.includes('Remove'))`)));
+  await cmd('save'); await sleep(200); check('a saved card can be removed from its entry', await click('.entry button', 'Choose deck') && (await js(`[...document.querySelectorAll('.t-dropdown__item')].some(x=>x.innerText.includes('Remove'))`)));
   if (await js(`(()=>{const e=[...document.querySelectorAll('.t-dropdown__item')].find(x=>x.innerText.includes('Remove'));e?.click();return !!e})()`)) { await sleep(200); check('remove works', (await js('JSON.parse(localStorage.cards).length')) === 0); await click('.t-message button', 'Undo'); check('remove can be undone', (await js('JSON.parse(localStorage.cards).length')) === 1); }
 
-  await cmd('reader'); await click('.page button', 'Paste text');
+  const pickDeck = async (label) => { await js(`document.querySelector('.entry .pair button:last-child').click()`); await sleep(250); await js(`[...document.querySelectorAll('.t-dropdown__item')].filter(x=>x.checkVisibility()).find(x=>x.innerText.startsWith(${JSON.stringify(label)}))?.click()`); await sleep(300); }, cat = (s) => js(`JSON.parse(localStorage.cards).find(c=>c.s===${JSON.stringify(s)})?.cat`);
+  const name = async (s) => { await js(`document.querySelector('.t-dialog input').focus()`); await win.webContents.insertText(s); await sleep(100); await click('.t-dialog button', 'Create'); await sleep(400); };
+  await type('海洋'); await pickDeck('New deck'); await name('Travel'); check('a new deck can be made while saving', (await cat('海洋')) === 'Travel', await js('localStorage.cards'));
+  await type('朋友'); check('the save button names the last deck used', (await text('.entry .pair')).includes('Save to Travel'), await text('.entry .pair')); await cmd('save'); check('the next word goes to the last deck used', (await cat('朋友')) === 'Travel');
+  await click('.decks button', 'New deck'); await name('Food'); await type('苹果'); await cmd('save'); check('a deck made in the sidebar is used next', (await cat('苹果')) === 'Food', await cat('苹果'));
+  await cmd('cards'); await click('.side button', 'Food'); await click('.page button', 'More'); await js(`[...document.querySelectorAll('.t-dropdown__item')].filter(x=>x.checkVisibility()).find(x=>x.innerText==='Delete deck')?.click()`); await sleep(300); check('deleting a deck keeps its cards', (await cat('苹果')) === 'Unfiled' && !(await text('.cats')).includes('Food')); await click('.t-message button', 'Undo'); check('and can be undone', (await cat('苹果')) === 'Food' && (await text('.cats')).includes('Food'));
+
+  await cmd('reader'); await click('.blank button', 'Paste text');
   await js(`(()=>{const e=document.querySelector('.t-dialog textarea');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(e,${JSON.stringify(Array.from({ length: 120 }, (_, i) => `第${i}段。我每天都去图书馆学习中文。`).join('\n'))});e.dispatchEvent(new Event('input',{bubbles:true}))})()`); await sleep(100); await click('.t-dialog button', 'Read'); await sleep(300);
   await js(`document.querySelector('.text').scrollTo(0,2500)`); await sleep(250); await cmd('dict'); await cmd('reader'); await sleep(300);
   check('the reader keeps your document and place', (await js(`document.querySelector('.text')?.scrollTop ?? -1`)) > 1500, await js(`document.querySelector('.text')?.scrollTop ?? -1`));

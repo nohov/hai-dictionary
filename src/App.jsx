@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Button, Card, Dialog, Input, Link, Popconfirm, Radio, RadioGroup, Select, Switch, Tooltip } from 'tdesign-react';
-import { BookIcon, BookmarkIcon, ChevronLeftIcon, ChevronRightIcon, CreditcardIcon, DownloadIcon, Edit1Icon, HistoryIcon, PinIcon, ScanIcon, SearchIcon, SettingIcon } from 'tdesign-icons-react';
+import { Button, Card, Dialog, Input, Link, Radio, RadioGroup, Select, Switch, Tooltip } from 'tdesign-react';
+import { BookIcon, BookmarkIcon, ChevronLeftIcon, ChevronRightIcon, CreditcardIcon, DownloadIcon, Edit1Icon, AddIcon, HistoryIcon, PinIcon, ScanIcon, SearchIcon, SettingIcon } from 'tdesign-icons-react';
 import Cards from './Cards.jsx';
 import Find from './Find.jsx';
 import Reader from './Reader.jsx';
 import { D, KINDS, key, merge, search } from './dict.js';
-import { addCards, get, set, useStore, wordCard, wordOf } from './store.js';
-import { copyEntry, Entry, EntryCard, fail, K, keepSentence, mac, notify, Row, save, speakWord, toggleKnown, useDark } from './ui.jsx';
+import { addCards, addDeck, get, set, snapshot, useStore, wordCard, wordOf } from './store.js';
+import { copyEntry, DeckDialog, Entry, EntryCard, fail, K, keepSentence, mac, notify, Row, save, speakWord, toggleKnown, undoable, useDark } from './ui.jsx';
 
 const params = new URLSearchParams(location.search);
 if (['cmn', 'zhu', ...Object.keys(KINDS)].includes(params.get('kind'))) set('settings', (s) => ({ ...s, kind: params.get('kind') })); // the website's Hokkien page opens in Hokkien
@@ -42,6 +42,15 @@ function KeyField({ label, value, bad, onChange }) {
 }
 const LEARN = [{ value: 'cmn', label: 'Mandarin, pinyin' }, { value: 'zhu', label: 'Mandarin, zhuyin' }, ...Object.entries(KINDS).filter(([k]) => k !== 'twn').map(([value, [name]]) => ({ value, label: name }))];
 const Learning = () => <Select className="learn" aria-label="Chinese you are learning" value={useStore('settings').kind} options={LEARN} onChange={(v) => set('settings', (s) => ({ ...s, kind: v }))} />;
+// The licenses ask for these names. They stay folded away until someone wants them.
+const CREDITS = [
+  ['English definitions', [['CC-CEDICT', 'https://cc-cedict.org', 'CC BY-SA 4.0'], ['CC-Canto', 'https://cantonese.org', 'by Pleco, CC BY-SA 3.0'], ['Wiktionary', 'https://en.wiktionary.org', 'CC BY-SA 4.0'], ['Unihan', 'https://www.unicode.org/charts/unihan.html', 'Unicode License']]],
+  ['Chinese definitions', [['中華民國教育部《重編國語辭典修訂本》', 'https://dict.revised.moe.edu.tw', 'CC BY-ND 3.0 TW']]],
+  ['Examples', [['Tatoeba', 'https://tatoeba.org', 'CC BY 2.0 FR, some converted to simplified']]],
+  ['Strokes and parts', [['Make Me a Hanzi', 'https://github.com/skishore/makemeahanzi', 'Arphic Public License, LGPL']]],
+  ['Handwriting', [['PaddleOCR', 'https://github.com/PaddlePaddle/PaddleOCR', 'Apache 2.0, shortened'], ['ONNX Runtime', 'https://onnxruntime.ai', 'MIT']]],
+  ['Search', [['Chinese Open WordNet', 'https://bond-lab.github.io/cow/', ''], ['WordNet', 'https://wordnet.princeton.edu', ''], ['potion-base-8M', 'https://huggingface.co/minishlab/potion-base-8M', 'MIT'], ['complete-hsk-vocabulary', 'https://github.com/drkameleon/complete-hsk-vocabulary', 'MIT']]],
+  ['Interface', [['TDesign', 'https://tdesign.tencent.com', 'MIT']]]];
 function Settings({ onClose }) {
   const s = useStore('settings'), put = (k) => (v) => set('settings', (x) => ({ ...x, [k]: v }));
   const [keys, setKeys] = useState(null);
@@ -50,17 +59,17 @@ function Settings({ onClose }) {
   return <Dialog visible header="Settings" width={560} footer={null} onClose={onClose}><div className="settings">
     <div className="set"><span>Appearance</span><Pick k="theme" options={[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]} /></div>
     <div className="set"><span>Interface size</span><Pick k="zoom" options={ZOOMS} /></div>
-    <div className="set"><span>Chinese you’re learning<small>Changes how words are read, searched and spoken. If a word has no reading in it, you see Mandarin.</small></span><Learning /></div>
+    <div className="set"><span>I’m learning</span><Learning /></div>
     <div className="set"><span>Characters</span><Pick k="script" options={[['simp', 'Simplified'], ['trad', 'Traditional']]} /></div>
     <div className="set"><span>Chinese font</span><Pick k="font" options={[['sans', 'Modern'], ['kai', 'Kai'], ['song', 'Song']]} /></div>
     <div className="set"><span>Color characters by tone</span><Switch size="large" aria-label="Color characters by tone" value={s.colorChars} onChange={put('colorChars')} /></div>
     {keys && <>{shortcut('quick', 'Quick lookup from any app')}{mac && shortcut('capture', 'Read text on screen')}</>}
-    <p className="dim">Nothing in the dictionary is written by Hai. Every definition names its source and links to it. English: <Link href="https://cc-cedict.org" target="_blank">CC-CEDICT</Link> (CC BY-SA 4.0), <Link href="https://cantonese.org" target="_blank">CC-Canto</Link> by Pleco (CC BY-SA 3.0) and <Link href="https://en.wiktionary.org" target="_blank">Wiktionary</Link> (CC BY-SA 4.0). Chinese: <Link href="https://dict.revised.moe.edu.tw" target="_blank">中華民國教育部《重編國語辭典修訂本》</Link> (CC BY-ND 3.0 TW). Examples: <Link href="https://tatoeba.org" target="_blank">Tatoeba</Link> (CC BY 2.0 FR), some converted to simplified. Characters and strokes: <Link href="https://github.com/skishore/makemeahanzi" target="_blank">Make Me a Hanzi</Link>. English search: Wiktionary’s translation tables, <Link href="https://bond-lab.github.io/cow/" target="_blank">Chinese Open WordNet</Link>, <Link href="https://wordnet.princeton.edu" target="_blank">WordNet</Link> and Tatoeba. Rare characters: <Link href="https://www.unicode.org/charts/unihan.html" target="_blank">Unihan</Link>. Meaning search: <Link href="https://huggingface.co/minishlab/potion-base-8M" target="_blank">potion-base-8M</Link> (MIT). HSK levels: complete-hsk-vocabulary. Interface: TDesign. Hai is an independent app and is not connected with Pleco.</p>
+    <details className="dim credits"><summary>Sources and licenses</summary><dl>{CREDITS.map(([what, list]) => <div key={what}><dt>{what}</dt><dd>{list.map(([name, url, terms]) => <span key={name}><Link href={url} target="_blank">{name}</Link> {terms}</span>)}</dd></div>)}</dl><p>Hai is independent and not connected with Pleco.</p></details>
   </div></Dialog>;
 }
 function History({ onOpen }) {
   const h = useStore('history'), days = Object.groupBy(h, (x) => new Date(x.at).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }));
-  return <div className="page scroll"><h2>History</h2>{h.length ? <><div className="btns"><Popconfirm content="Clear all history? Saved cards stay." onConfirm={() => set('history', [])}><Button theme="default">Clear history</Button></Popconfirm></div>{Object.entries(days).map(([d, list]) => <Card key={d} title={d}><div className="two">{list.map((x) => { const w = wordOf(x.id); return w && <Row key={x.id + x.at} w={w} onClick={() => onOpen(w)} />; })}</div></Card>)}</> : <p className="dim">Words you look at for two seconds appear here.</p>}</div>;
+  return <div className="page scroll"><div className="title"><h2>History</h2>{h.length > 0 && <Button variant="text" theme="default" onClick={() => { const undo = snapshot('history'); set('history', []); undoable('History cleared', undo); }}>Clear history</Button>}</div>{h.length ? <>{Object.entries(days).map(([d, list]) => <Card key={d} title={d}><div className="two">{list.map((x) => { const w = wordOf(x.id); return w && <Row key={x.id + x.at} w={w} onClick={() => onOpen(w)} />; })}</div></Card>)}</> : <div className="blank"><h2>Nothing here yet</h2><p className="dim">Words you look up appear here.</p></div>}</div>;
 }
 /** Search box. While a Chinese input method is composing, keys and unfinished text belong to it. */
 export function SearchBox({ q, setQ, onKey, inputRef }) {
@@ -100,7 +109,7 @@ const VIEWS = ['dict', 'reader', 'cards', 'history'], start = params.get('view')
 export function Main() {
   useTheme();
   const S = useQuery(), history = useStore('history'), cards = useStore('cards'), cats = useStore('cats'), settings = useStore('settings');
-  const [view, setView] = useState(VIEWS.includes(start) ? start : 'dict'), [cat, setCat] = useState(null), [finding, setFinding] = useState(false), [settingsOpen, setSettings] = useState(false), [studying, setStudying] = useState(false);
+  const [view, setView] = useState(VIEWS.includes(start) ? start : 'dict'), [cat, setCat] = useState(null), [finding, setFinding] = useState(false), [settingsOpen, setSettings] = useState(false), [studying, setStudying] = useState(false), [naming, setNaming] = useState(false);
   const [nav, setNav] = useState(() => { const w = wordOf(params.get('word') ?? ''); return { stack: w ? [w] : [], i: w ? 0 : -1 }; }), readerWord = useRef(null), opener = useRef(null), input = useRef(null), entry = useRef(null), list = useRef(null);
   const cur = nav.stack[nav.i], hits = S.query.trim() ? S.result.hits : recent(history, 30);
   const go = (w) => setNav(({ stack, i }) => (stack[i] === w ? { stack, i } : { stack: [...stack.slice(Math.max(0, i - 99), i + 1), w], i: Math.min(i, 99) + 1 }));
@@ -133,7 +142,8 @@ export function Main() {
     if (d && hits.length) { e.preventDefault(); const w = move(hits, cur, d); replace(w); requestAnimationFrame(() => list.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' })); }
     if (e.key === 'Enter' && cur) entry.current?.focus();
   };
-  const due = cards.filter((c) => c.due <= Date.now()).length;
+  const waiting = {}; for (const c of cards) if (c.due <= Date.now()) waiting[c.cat] = (waiting[c.cat] ?? 0) + 1;
+  const due = Object.values(waiting).reduce((a, b) => a + b, 0), blank = !S.query.trim() && !hits.length;
   const item = (id, label, icon, k, n) => <NavItem label={label} icon={icon} k={k} n={n} on={view === id && cat === null} onGo={() => { setCat(null); setView(id); }} />;
   const drag = (e) => { const x = e.clientX, w = settings.listWidth; e.target.setPointerCapture(e.pointerId); const m = (v) => set('settings', (s) => ({ ...s, listWidth: Math.max(200, Math.min(520, w + v.clientX - x)) })); e.target.onpointermove = m; e.target.onpointerup = () => { e.target.onpointermove = null; }; };
   const nudge = (e) => { const d = { ArrowLeft: -20, ArrowRight: 20 }[e.key]; if (d) set('settings', (s) => ({ ...s, listWidth: Math.max(200, Math.min(520, s.listWidth + d)) })); };
@@ -147,22 +157,23 @@ export function Main() {
     {finding && <Find onClose={() => { setFinding(false); focusSearch(); }} onPick={(c) => type(/^[\u3400-\u9fff]*$/.test(S.text) ? S.text + c : c, false)} />}
     <nav className="side" aria-label="Sidebar" inert={studying ? '' : undefined}>
       {item('dict', 'Dictionary', <SearchIcon />, K('⌘1', 'Ctrl+1'))}{item('reader', 'Reader', <BookIcon />, K('⌘2', 'Ctrl+2'))}{item('cards', 'Flashcards', <CreditcardIcon />, K('⌘3', 'Ctrl+3'), due)}{item('history', 'History', <HistoryIcon />, K('⌘4', 'Ctrl+4'))}
-      <p className="lbl">Categories</p><div className="cats">{cats.map((c) => <NavItem key={c} label={c} icon={<BookmarkIcon />} on={view === 'cards' && cat === c} onGo={() => { setCat(c); setView('cards'); }} onWord={(w) => save(w, c)} />)}</div>
+      <div className="lbl decks"><p>Decks</p><Button size="small" variant="text" theme="default" shape="square" aria-label="New deck" icon={<AddIcon />} onClick={() => setNaming(true)} /></div><div className="cats">{cats.map((c) => <NavItem key={c} label={c} n={waiting[c]} icon={<BookmarkIcon />} on={view === 'cards' && cat === c} onGo={() => { setCat(c); setView('cards'); }} onWord={(w) => save(w, c)} />)}</div>
       {!window.desk && <Button block variant="text" theme="default" className="nav get" href="../" aria-label="Get the app" icon={<DownloadIcon />}><span className="lbl">Get the app</span></Button>}
       <Button block variant="text" theme="default" className="nav last" aria-label="Settings" icon={<SettingIcon />} onClick={() => setSettings(true)}><span className="lbl">Settings</span></Button>
     </nav>
     <main>
-      {view === 'dict' && <div className="dict" style={{ '--list': `${settings.listWidth}px` }}>
+      {view === 'dict' && <div className={blank ? 'dict blankdict' : 'dict'} style={{ '--list': `${settings.listWidth}px` }}>
         <div className="list" ref={list}><div className="lhead"><span className="dim" role="status">{!S.query.trim() ? (hits.length ? 'Recent' : '') : `${hits.length === 200 ? '200+' : hits.length} ${hits.length === 1 ? 'result' : 'results'}${S.result.fixed ? ` for “${S.result.fixed}”` : ''}`}</span><Switcher r={S.result} setMode={S.setMode} /></div>
           {hits.map((w) => <Row key={key(w)} w={w} on={w === cur} onClick={() => { replace(w); }} />)}
-          {S.query.trim() && !hits.length && <p className="dim pad16">Nothing matches “{S.query.trim()}”. Check the spelling, leave out the tones, or draw the character.</p>}</div>
+          {S.query.trim() && !hits.length && <p className="dim pad16">No match for “{S.query.trim()}”.</p>}</div>
         <div className="split" role="separator" aria-orientation="vertical" aria-label="Resize results" aria-valuenow={settings.listWidth} aria-valuemin={200} aria-valuemax={520} tabIndex={0} onPointerDown={drag} onKeyDown={nudge} onDoubleClick={() => set('settings', (s) => ({ ...s, listWidth: 290 }))} />
-        <article className="scroll" tabIndex={-1} ref={entry} aria-label="Entry">{cur ? <Entry w={cur} onOpen={go} /> : <div className="hello"><h2>Look up a word</h2><p className="dim">Type characters, pinyin or English. Tones are optional.</p><div className="btns">{['学习', 'nǐ hǎo', 'ocean'].map((x) => <Button key={x} theme="default" onClick={() => type(x, false)}>{x}</Button>)}</div><p className="set"><span>I’m learning</span><Learning /></p></div>}</article>
+        <article className="scroll" tabIndex={-1} ref={entry} aria-label="Entry">{cur ? <Entry w={cur} onOpen={go} /> : <div className="hello"><h2>Look up a word</h2><p className="dim">Characters, pinyin or English.</p><div className="btns">{['学习', 'nǐ hǎo', 'ocean'].map((x) => <Button key={x} theme="default" onClick={() => type(x, false)}>{x}</Button>)}</div>{due > 0 && <Button size="large" onClick={() => cmd.current('cards')}>{due} {due === 1 ? 'card' : 'cards'} to study</Button>}{!history.length && <p className="set"><span>I’m learning</span><Learning /></p>}</div>}</article>
       </div>}
       {view === 'reader' && <Reader opener={opener} onSelect={(w, sentence) => { readerWord.current = w && { w, sentence }; }} />}
-      {view === 'cards' && <Cards onCard={(w) => { readerWord.current = w && { w }; }} cat={cat} setCat={setCat} onOpen={open} setBusy={setStudying} />}
+      {view === 'cards' && <Cards onSearch={() => { setView('dict'); S.change('', false); setTimeout(focusSearch, 0); }} onCard={(w) => { readerWord.current = w && { w }; }} cat={cat} setCat={setCat} onOpen={open} setBusy={setStudying} />}
       {view === 'history' && <History onOpen={open} />}
     </main>
+    {naming && <DeckDialog onClose={() => setNaming(false)} onSave={(name) => { setNaming(false); try { addDeck(name); } catch (e) { return fail(e); } setCat(name); setView('cards'); }} />}
     {settingsOpen && <Settings onClose={() => setSettings(false)} />}
   </div>;
 }
@@ -182,7 +193,7 @@ export function Quick() {
     else if (e.key === 'Enter' && cur) window.desk?.openMain(key(cur));
   };
   return <div className="quick"><div className="qtop"><SearchBox q={S.text} setQ={S.change} onKey={keys} /><Tooltip content={pin ? 'Unpin' : 'Keep open'}><Button variant={pin ? 'base' : 'text'} theme="default" shape="square" size="large" aria-label="Keep panel open" aria-pressed={pin} icon={<PinIcon />} onClick={() => { setPin(!pin); window.desk?.pinQuick(!pin); }} /></Tooltip></div>
-    <div className="scroll" ref={scroller}>{cur ? <EntryCard w={cur} onWord={(x) => S.change(x, false)} /> : <p className="dim pad16">{S.query ? 'No match.' : 'Copy Chinese text in any app, then press the shortcut again. Or type here.'}</p>}
+    <div className="scroll" ref={scroller}>{cur ? <EntryCard w={cur} onWord={(x) => S.change(x, false)} /> : <p className="dim pad16">{S.query ? 'No match.' : 'Copy Chinese text, then press the shortcut.'}</p>}
       {hits.length > 1 && <div className="qlist">{hits.slice(0, 30).map((w) => <Row key={key(w)} w={w} on={w === cur} onClick={() => setCur(w)} />)}</div>}</div>
-    <footer><span><kbd>{K('⏎', 'Enter')}</kbd> Full entry</span><span><kbd>{K('⌘D', 'Ctrl+D')}</kbd> Save card</span><span><kbd>Esc</kbd> Close</span></footer></div>;
+    <footer><span><kbd>{K('⏎', 'Enter')}</kbd> Full entry</span><span><kbd>{K('⌘D', 'Ctrl+D')}</kbd> Save</span><span><kbd>Esc</kbd> Close</span></footer></div>;
 }

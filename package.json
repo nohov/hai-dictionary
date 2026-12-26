@@ -1,7 +1,7 @@
 {
   "name": "hai-dictionary",
   "productName": "Hai",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "license": "GPL-3.0-only",
   "type": "module",
@@ -35,7 +35,25 @@
       "artifactName": "Hai-${version}-setup.${ext}"
     },
     "dmg": {
-      "artifactName": "Hai-${version}-mac.${ext}"
+      "artifactName": "Hai-${version}-mac.${ext}",
+      "background": "build/background.png",
+      "iconSize": 128,
+      "window": {
+        "width": 660,
+        "height": 420
+      },
+      "contents": [
+        {
+          "x": 165,
+          "y": 212
+        },
+        {
+          "x": 495,
+          "y": 212,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
     },
     "mac": {
       "category": "public.app-category.education",
@@ -58,18 +76,19 @@
     ]
   },
   "devDependencies": {
+    "@vitejs/plugin-react": "^6.4.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "hanzi-writer": "^3.7.3",
+    "hanzi-writer-data": "^2.0.1",
     "jszip": "^3.10.2",
     "mammoth": "^1.13.1",
+    "onnxruntime-web": "^1.31.1",
     "pdfjs-dist": "^6.5.438",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "tdesign-icons-react": "^0.6.12",
     "tdesign-react": "^1.19.1",
-    "@vitejs/plugin-react": "^6.4.0",
-    "electron": "^45.8.2",
-    "electron-builder": "^26.18.0",
-    "hanzi-writer-data": "^2.0.1",
     "vite": "^8.4.6"
   }
 }

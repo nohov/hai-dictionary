@@ -29,7 +29,7 @@ ${table(['', 'Hai on a computer', 'Pleco on a phone'], [
 <p>Pleco’s side comes from ${a('https://www.pleco.com/products', 'its website')} and its store listing, checked ${CHECKED}.</p>
 <p>If you mostly study on a phone, Pleco is the better choice. Many people will want both.</p>
 <h2>Can I bring my Pleco flashcards?</h2>
-<p>Yes. In Pleco, export your cards as a text file and send it to your computer. In Hai, open Flashcards and import the file. Hai reads the word, pinyin, meaning and category names. It does not carry over your review history.</p>${NOT}`,
+<p>Yes. In Pleco, export your cards as a text file and send it to your computer. In Hai, open Flashcards and import the file. Hai reads the word, pinyin, meaning and deck names. It does not carry over your review history.</p>${NOT}`,
 }, {
   slug: 'draw-chinese-characters', nav: 'Draw a character', draw: true, title: 'Draw a Chinese character to look it up', h1: 'Draw a Chinese character',
   summary: 'Saw a character you can’t type? Draw it here with your mouse or finger to get its pinyin and meaning. Free, with no sign-up.',

@@ -76,7 +76,7 @@ app.whenReady().then(async () => {
   await click('.rbar button', 'View'); await sweep('view'); await js(`(()=>{const v={...JSON.parse(localStorage.settings),readerPinyin:'all',readerSize:40};localStorage.settings=JSON.stringify(v);dispatchEvent(new StorageEvent('storage',{key:'settings'}))})()`); await click('.rbar button', 'View'); await sweep('pinyin');
   await click('.rbar button', 'Documents'); await sweep('documents');
   await cmd('cards'); await sweep('cards'); await click('.t-table tbody .t-checkbox'); await sweep('selected');
-  await click('.page button', 'New category'); await sweep('newcat'); await press('Escape');
+  await click('.page button', 'New deck'); await sweep('newcat'); await press('Escape');
   await click('.side button', long); await click('.page button', 'Study'); await click('.answer button', 'Show answer'); await sweep('study'); await press('Escape');
   await click('.side button', '句子'); await click('.page button', 'Study'); await click('.answer button', 'Show answer'); await sweep('sentence');
   console.log(total ? `${total} problems` : 'ALL SCREENS FIT', `${Math.round(process.uptime())} s`); app.exit(total ? 1 : 0);

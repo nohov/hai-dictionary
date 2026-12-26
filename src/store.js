@@ -44,6 +44,11 @@ export function statuses(cards, known, hsk) {
     return hsk && all.some((w) => w.hsk && w.hsk <= hsk) ? 'known' : 'new';
   };
 }
+/** Takes a copy of these keys now. The function it returns puts them back, for Undo. */
+export const snapshot = (...keys) => { const old = keys.map((k) => [k, get(k)]); return () => old.forEach(([k, v]) => set(k, v)); };
+/** The deck you used last comes first, because the next word usually goes there too. */
+export const decks = () => { const last = get('lastCat'); return [last, ...get('cats').filter((c) => c !== last)]; };
+export function addDeck(name) { set('cats', (c) => (c.includes(name) ? c : [...c, name])); set('lastCat', name); }
 export const setKnown = (s, on) => set('known', (k) => ({ ...k, [s]: on ? 1 : 0 }));
 export function saveCard(w, cat = get('lastCat')) {
   const id = key(w), before = get('cards');

@@ -78,3 +78,9 @@ export function recognize(strokes, frequency = () => 0, limit = 9) {
   }
   return [...best].sort((a, b) => a[1] - b[1]).slice(0, limit).map((f) => f[0]);
 }
+/** Joins both readings. seen: [[character, sureness]] from the whole shape. When it is unsure the character is often unfinished, which stroke matching is better at. */
+export function blend(seen, strokes, limit = 9) {
+  const sure = seen.filter((x) => x[1] >= 0.5), rest = seen.filter((x) => x[1] < 0.5 && x[1] > 0.001), out = sure.map((x) => x[0]);
+  for (let i = 0; i < limit; i++) out.push(strokes[i], rest[i]?.[0]);
+  return [...new Set(out)].filter(Boolean).slice(0, limit);
+}

@@ -1,13 +1,10 @@
-**Download:** Windows: `Hai-0.2.0-setup.exe`. Mac (M1 or later): `Hai-0.2.0-mac.dmg`. The ZIP files are the same app without an installer.
+**Download:** Windows: `Hai-0.2.1-setup.exe`. Mac (M1 or later): `Hai-0.2.1-mac.dmg`.
 
-**New in 0.2.0: better search, more words and more kinds of Chinese**
-- Everyday English words find the usual Chinese word first much more often.
-- Typos still work (`freind`, `xihaun`), and so do first letters (`xh` for 喜欢) and characters mixed with pinyin (`喜huan`).
-- Describe a word you don't know, such as "feeling homesick". This runs on your computer.
-- About 339,000 entries, up from 125,000: 263,000 with English and 77,000 defined only in Chinese. They come from CC-CEDICT, CC-Canto, Wiktionary, Unihan and Taiwan's Ministry of Education dictionary, and every definition links to its source.
-- Choose what you're learning: Mandarin with pinyin or zhuyin, Cantonese, Hokkien, Teochew, Hakka, Shanghainese and others. Search by sound works in each.
-- Entries show how a word is said in other kinds of Chinese, where that is recorded.
-- More example sentences, including Cantonese.
+**New in 0.2.1: drawing that reads real handwriting, and a simpler app**
+- Drawing reads the whole character, so quick, joined-up strokes work. It runs on your computer.
+- The Save button shows which deck a word goes to: the last one you used. You can make a new deck while saving.
+- Deleting cards, decks, documents or history can be undone.
+- Settings, flashcards, the reader and studying are simpler, with much less text. Sources and licenses are folded away at the end of Settings.
 
 **Known limits**
 - The Mac version needs Apple silicon. Reading text from the screen is Mac only.

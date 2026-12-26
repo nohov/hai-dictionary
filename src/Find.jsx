@@ -2,13 +2,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Input, RadioGroup, Radio } from 'tdesign-react';
 import { CloseIcon } from 'tdesign-icons-react';
 import { byParts, charFreq, D, PART_TILES } from './dict.js';
-import { recognize } from './draw.js';
+import { handwriting } from './handwriting.js';
 import { K } from './ui.jsx';
 
+const read = handwriting(() => new Worker(new URL('./ink.worker.js', import.meta.url), { type: 'module' }), new URL('data/', document.baseURI).href);
 export default function Find({ onPick, onClose }) {
   const [mode, setMode] = useState('draw'), [ink, setInk] = useState([]), [parts, setParts] = useState('');
   const pad = useRef(null), live = useRef(null), root = useRef(null);
-  const found = useMemo(() => (mode === 'draw' ? recognize(ink, charFreq) : byParts(parts)), [mode, ink, parts]);
+  const [drawn, setDrawn] = useState([]), made = useMemo(() => byParts(parts), [parts]), found = mode === 'draw' ? drawn : made;
+  useEffect(() => { let live = true; read(ink, charFreq, (x) => live && setDrawn(x)); return () => { live = false; }; }, [ink]);
   useEffect(() => { (mode === 'draw' ? pad.current : root.current.querySelector('input[type=text]'))?.focus(); }, [mode]);
   const pick = (c) => { onPick(c); setInk([]); setParts(''); };
   const at = (e) => { const b = pad.current.getBoundingClientRect(); return [(e.clientX - b.left) * 240 / b.width, (e.clientY - b.top) * 240 / b.height]; };
@@ -31,13 +33,13 @@ export default function Find({ onPick, onClose }) {
       {mode === 'draw' ? <div>
         <svg ref={pad} viewBox="0 0 240 240" className="pad" tabIndex={0} role="application" aria-label="Drawing area. Use the Parts tab to search without drawing." onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
           <path className="guide" d="M120 0V240M0 120H240" />{ink.map((s, i) => <path key={i} className="ink" d={d(s)} />)}<path className="ink live" d="" /></svg>
-        <div className="btns"><Button size="small" theme="default" disabled={!ink.length} onClick={() => setInk((s) => s.slice(0, -1))}>Undo stroke</Button><Button size="small" theme="default" disabled={!ink.length} onClick={() => setInk([])}>Clear</Button></div>
+        <div className="btns"><Button size="small" theme="default" title="Backspace" disabled={!ink.length} onClick={() => setInk((s) => s.slice(0, -1))}>Undo</Button><Button size="small" theme="default" disabled={!ink.length} onClick={() => setInk([])}>Clear</Button></div>
       </div> : <div>
         <Input value={parts} onChange={setParts} onEnter={() => found[0] && pick(found[0])} placeholder="water every" clearable aria-label="Parts" />
         <div className="tiles">{PART_TILES.map(([c, name]) => <Button key={c} size="small" theme="default" variant="outline" onClick={() => setParts((p) => `${p} ${c}`.trim())}><span lang="zh">{c}</span>&nbsp;{name}</Button>)}</div>
       </div>}
-      <div><div className="cands">{found.map((c, i) => <button key={c} onClick={() => pick(c)} title={D.chars[c]?.[0]}><span lang="zh">{c}</span><small>{mode === 'draw' ? i + 1 : D.chars[c]?.[1].split(',')[0]}</small></button>)}</div>
-        <p className="dim" role="status">{mode === 'draw' ? (ink.length ? 'Press 1 to 9 to pick. Backspace undoes a stroke.' : 'Hold the mouse button and draw. Matches update after each stroke, in any order.') : !parts.trim() ? 'Type part names, pinyin or the parts themselves.' : found.length ? 'Enter picks the first match.' : 'No character has all of these parts.'}</p></div>
+      <div><div className="cands">{found.map((c, i) => <button key={c} onClick={() => pick(c)} title={[D.chars[c]?.[1].split(',')[0], D.chars[c]?.[0]].filter(Boolean).join(': ')}><span lang="zh">{c}</span><small>{mode === 'draw' ? i + 1 : D.chars[c]?.[1].split(',')[0]}</small></button>)}</div>
+        <p className="dim" role="status">{mode === 'draw' ? (ink.length ? '' : 'Draw a character here. Joined strokes are fine.') : !parts.trim() ? 'Type part names, pinyin or the parts themselves.' : found.length ? 'Enter picks the first match.' : 'No character has all of these parts.'}</p></div>
     </div>
   </div>;
 }

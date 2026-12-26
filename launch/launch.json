@@ -1,7 +1,7 @@
 {
   "name": "Hai",
   "title": "Hai - free Chinese dictionary, reader and flashcards for Mac and Windows",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "repo": "nohov/hai-dictionary",
   "headline": "The Chinese dictionary for your computer",
   "summary": "Look up Mandarin, Cantonese, Hokkien and more, read Chinese with the hard ones marked, and turn words into flashcards. Works offline on Mac and Windows.",
@@ -27,14 +27,14 @@
   "downloads": [
     {
       "os": "Mac",
-      "file": "release/Hai-0.2.0-mac.dmg",
+      "file": "release/Hai-0.2.1-mac.dmg",
       "needs": "Apple silicon (M1 or later)",
       "signed": false,
       "firstOpen": "Open the file you downloaded and drag Hai onto Applications. Then open Hai from Applications. When the warning appears, choose Done. Then go to System Settings > Privacy & Security, scroll down and choose Open Anyway."
     },
     {
       "os": "Windows",
-      "file": "release/Hai-0.2.0-setup.exe",
+      "file": "release/Hai-0.2.1-setup.exe",
       "needs": "64-bit, tested on Windows 10",
       "signed": false,
       "firstOpen": "Open the file you downloaded. If your browser asks first, choose Keep. If a blue box says Windows protected your PC, choose More info, then Run anyway. Hai installs and opens by itself."
@@ -58,9 +58,9 @@
     },
     {
       "title": "Can't type it? Draw it",
-      "text": "Sketch a character with your mouse in any stroke order, and matches appear before you finish.",
+      "text": "Write a character with your mouse the way you would by hand. Quick, joined-up strokes are fine.",
       "shot": "draw",
-      "alt": "A half-drawn character with nine matching characters beside it",
+      "alt": "A quickly drawn 好 with 好 as the first match beside it",
       "focus": "42%"
     },
     {

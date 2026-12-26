@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Button, Card, Dialog, Dropdown, MessagePlugin, Tag, Tooltip } from 'tdesign-react';
+import { Button, Card, Dialog, Dropdown, Input, MessagePlugin, Tag, Tooltip } from 'tdesign-react';
 import { BookmarkIcon, CheckCircleIcon, ChevronDownIcon, CopyIcon, Edit1Icon, SoundIcon, TextboxIcon } from 'tdesign-icons-react';
 import HanziWriter from 'hanzi-writer';
 import { D, KINDS, SOURCES, containing, defs, directParts, examples, gloss, measures, isHan, key, lookup, others, segment, sound } from './dict.js';
 import { pretty, syllables, zhuyin } from './pinyin.js';
-import { cardOf, dropCard, get, record, saveCard, saveSentence, setKnown, statuses, useStore } from './store.js';
+import { addDeck, cardOf, decks, dropCard, get, record, saveCard, saveSentence, setKnown, statuses, useStore } from './store.js';
 
 export const mac = (window.desk?.platform ?? (/Mac/.test(navigator.userAgent) ? 'darwin' : 'win32')) === 'darwin';
 export const K = (m, w) => (mac ? m : w);
@@ -63,7 +63,7 @@ export function speak(text, yue = get('settings').kind === 'can') {
   if (v) u.voice = v;
   u.lang = yue ? 'zh-HK' : 'zh-CN'; u.rate = 0.9; speechSynthesis.cancel(); speechSynthesis.speak(u);
 }
-const undoable = (text, undo) => { const m = notify('success', <span>{text} <Button size="small" variant="text" theme="primary" onClick={() => { undo(); m.then((x) => x.close()); }}>Undo</Button></span>, 5000); };
+export const undoable = (text, undo) => { const m = notify('success', <span>{text} <Button size="small" variant="text" theme="primary" onClick={() => { undo(); m.then((x) => x.close()); }}>Undo</Button></span>, 7000); };
 export function unsave(w) { try { undoable('Card removed', dropCard(key(w))); } catch (e) { fail(e); } }
 export function save(w, cat) {
   try {
@@ -108,7 +108,7 @@ export function Practice({ w, onClose }) {
   return <Dialog visible width={400} header={`Write ${head(w)}`} onClose={onClose} footer={null}>
     <div className="practice"><p className="dim"><Reading w={w} /> · character {i + 1} of {chars.length}</p>
       <Strokes key={round} char={chars[i]} size={size} quiz onDone={setResult} />
-      <p role="status">{result === null ? 'Draw each stroke in order. Two misses show a hint.' : result ? `Done, with ${result} missed ${result === 1 ? 'stroke' : 'strokes'}.` : 'Perfect.'}</p>
+      <p role="status">{result === null ? 'Draw each stroke in order.' : result ? `Done, with ${result} missed ${result === 1 ? 'stroke' : 'strokes'}.` : 'Perfect.'}</p>
       <div className="btns">{i + 1 < chars.length ? <Button theme={result === null ? 'default' : 'primary'} onClick={() => go(i + 1)}>Next character</Button> : result !== null && <Button onClick={onClose}>Finish</Button>}<Button theme="default" onClick={() => go(i)}>Start over</Button></div>
     </div></Dialog>;
 }
@@ -133,25 +133,30 @@ function Kinds({ w }) {
     {list.map((k) => <div key={k}><dt title={KINDS[k][1]}>{KINDS[k][0]}</dt><dd className="py">{sound(w, k)}{k === 'can' && <Button size="small" variant="text" theme="default" shape="square" aria-label="Listen in Cantonese" icon={<SoundIcon />} onClick={() => speak(w.t, true)} />}</dd></div>)}</dl>
     <p className="from">{list.some((k) => k !== 'twn' && k !== 'can') && <Source w={w} n={2} />}{list.includes('can') && <a className="src" href={SOURCES[1].url(w)} target="_blank" rel="noreferrer">CC-Canto</a>}{list.includes('twn') && <Source w={w} n={3} />}</p></Card>;
 }
-const REMOVE = '\0'; // never a category name
+const REMOVE = '\0', NEW = '\0new'; // never deck names
+/** Names a new deck, or renames one when old is set. */
+export function DeckDialog({ old = '', onSave, onClose }) {
+  const [name, setName] = useState(old), taken = name.trim() !== old && get('cats').includes(name.trim()), ok = name.trim() && !taken, done = () => { if (ok) onSave(name.trim()); };
+  return <Dialog visible width={400} header={old ? 'Rename deck' : 'New deck'} confirmBtn={{ content: old ? 'Rename' : 'Create', disabled: !ok }} cancelBtn="Cancel" onConfirm={done} onClose={onClose}><Input autofocus value={name} maxlength={40} aria-label="Deck name" onChange={setName} onEnter={done} placeholder="Class, week 6" status={taken ? 'error' : undefined} tips={taken ? 'You already have a deck with this name.' : undefined} /></Dialog>;
+}
 export function EntryCard({ w, onWord, sentence }) {
   const known = useStatus()(w.s) === 'known';
-  const cats = useStore('cats'), { script, kind } = useStore('settings'), listen = kind in KINDS && kind !== 'can' && w.p ? 'Listen in Mandarin' : 'Listen', [writing, setWriting] = useState(false), card = cardOf(w), other = script === 'trad' ? w.s : w.t;
+  const last = useStore('lastCat'), cats = useStore('cats') && decks(), { script, kind } = useStore('settings'), listen = kind in KINDS && kind !== 'can' && w.p ? 'Listen in Mandarin' : 'Listen', [writing, setWriting] = useState(false), [naming, setNaming] = useState(false), card = cardOf(w), other = script === 'trad' ? w.s : w.t;
   useEffect(() => setWriting(false), [w]);
   return <Card className="entry">
-    <div className="head"><h1><Han w={w} />{other !== head(w) && <span className="alt" lang={script === 'trad' ? 'zh-Hans' : 'zh-Hant'}>{other}</span>}</h1><div><div className="big"><Reading w={w} /></div><Tags w={w} /></div></div>
+    <div className="head"><h1><Han w={w} />{other !== head(w) && <span className="alt" lang={script === 'trad' ? 'zh-Hans' : 'zh-Hant'}>{other}</span>}</h1><div><div className="big"><Reading w={w} /><Tooltip content={`${listen} ${K('⇧⌘P', 'Ctrl+Shift+P')}`}><Button variant="text" theme="default" shape="square" icon={<SoundIcon />} aria-label={listen} disabled={!w.p && !w.jy} onClick={() => speakWord(w)} /></Tooltip></div><Tags w={w} /></div></div>
     {defs(w).length ? <><Defs list={defs(w)} onWord={onWord} /><p className="from"><Source w={w} n={w.src ?? 0} /></p></> : <ChineseDefs w={w} onWord={onWord} />}
     {measures(w) && <p className="cl dim">Measure word: <Definition text={measures(w)} onWord={onWord} /></p>}
     <div className="btns">
-      <span className="pair">{!card && <Button icon={<BookmarkIcon />} onClick={() => save(w)}>Save card</Button>}
-        <Dropdown trigger="click" minColumnWidth={160} options={[...cats.map((c) => ({ content: c === card?.cat ? `${c} ✓` : c, value: c })), ...(card ? [{ content: 'Remove card', value: REMOVE, theme: 'error' }] : [])]} onClick={(o) => (o.value === REMOVE ? unsave(w) : save(w, o.value))}>
-          {card ? <Button theme="default" className="saved" icon={<BookmarkIcon />} suffix={<ChevronDownIcon />} aria-label={`Choose category, saved in ${card.cat}`}>Saved in {card.cat}</Button> : <Button shape="square" aria-label="Choose category" icon={<ChevronDownIcon />} />}</Dropdown></span>
-      <Tooltip content={`${listen} ${K('⇧⌘P', 'Ctrl+Shift+P')}`}><Button theme="default" icon={<SoundIcon />} aria-label={listen} disabled={!w.p && !w.jy} onClick={() => speakWord(w)}><span className="txt">{listen}</span></Button></Tooltip>
+      <span className="pair">{!card && <Button icon={<BookmarkIcon />} className="saved" title={K('⌘D', 'Ctrl+D')} onClick={() => save(w)}>Save to {last}</Button>}
+        <Dropdown trigger="click" minColumnWidth={160} options={[...cats.map((c) => ({ content: c === card?.cat ? `${c} ✓` : c, value: c })), { content: 'New deck…', value: NEW, divider: !!card }, ...(card ? [{ content: 'Remove from flashcards', value: REMOVE, theme: 'error' }] : [])]} onClick={(o) => (o.value === REMOVE ? unsave(w) : o.value === NEW ? setNaming(true) : save(w, o.value))}>
+          {card ? <Button theme="default" className="saved" icon={<BookmarkIcon />} suffix={<ChevronDownIcon />} aria-label={`Choose deck, saved in ${card.cat}`}>In {card.cat}</Button> : <Button shape="square" aria-label="Choose deck" icon={<ChevronDownIcon />} />}</Dropdown></span>
       {isHan(w.s) && <Tooltip content="Practice writing"><Button theme="default" icon={<Edit1Icon />} aria-label="Practice writing" onClick={() => setWriting(true)}><span className="txt">Practice</span></Button></Tooltip>}
       <Tooltip content={`Copy entry ${K('⇧⌘C', 'Ctrl+Shift+C')}`}><Button theme="default" shape="square" aria-label="Copy entry" icon={<CopyIcon />} onClick={() => copyEntry(w)} /></Tooltip>
       {sentence && <Button theme="default" icon={<TextboxIcon />} title={K('⇧⌘D', 'Ctrl+Shift+D')} onClick={() => keepSentence(sentence, w)}>Save sentence</Button>}
       <Button theme={known ? 'success' : 'default'} variant={known ? 'outline' : 'base'} icon={<CheckCircleIcon />} aria-pressed={known} title={K('⌘K', 'Ctrl+K')} onClick={() => toggleKnown(w)}>{known ? 'Known' : 'I know this'}</Button>
     </div>
+    {naming && <DeckDialog onClose={() => setNaming(false)} onSave={(name) => { setNaming(false); try { addDeck(name); } catch (e) { return fail(e); } save(w, name); }} />}
     {writing && <Practice w={w} onClose={() => setWriting(false)} />}
   </Card>;
 }

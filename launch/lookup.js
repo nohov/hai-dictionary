@@ -1,6 +1,7 @@
 // The working lookup window on the website. Same search and drawing code as the app, with common words only.
 import { SOURCES, charFreq, containing, defs, gloss, init, search } from '../src/dict.js';
-import { initShapes, recognize } from '../src/draw.js';
+import { initShapes } from '../src/draw.js';
+import { handwriting } from '../src/handwriting.js';
 import { syllables } from '../src/pinyin.js';
 
 const $ = (id) => document.getElementById(id), box = $('q'), entry = $('entry'), list = $('hits'), status = $('status'), pad = $('pad'), cands = $('cands');
@@ -55,6 +56,7 @@ list.addEventListener('click', (e) => { const r = e.target.closest('[data-i]'); 
 // Drawing
 const drawing = $('drawing'), result = $('result'), toggle = $('draw'), live = pad.querySelector('.live');
 let ink = [], line = null;
+const read = handwriting(() => new Worker('app/assets/ink.worker.js', { type: 'module' }), new URL('app/data/', document.baseURI).href); // the browser version's own reader
 const d = (s) => 'M' + s.map((p) => p.join(' ')).join('L') + (s.length === 1 ? 'l.1 0' : '');
 async function draw(open) {
   drawing.hidden = !open; result.hidden = open; toggle.setAttribute('aria-pressed', open);
@@ -64,9 +66,12 @@ async function draw(open) {
 }
 function paint() {
   $('ink').innerHTML = ink.map((s) => `<path d="${d(s)}"/>`).join(''); $('undo').disabled = $('clear').disabled = !ink.length;
-  const found = recognize(ink, charFreq);
+  if (drawing.hidden) cands.innerHTML = ''; else read(ink, charFreq, offer);
+}
+function offer(found) {
+  if (drawing.hidden) return;
   cands.innerHTML = found.map((c) => `<button type="button" lang="zh" data-c="${c}">${c}</button>`).join('');
-  if (!drawing.hidden) status.textContent = found.length ? 'Pick your character' : 'Draw here, in any stroke order';
+  status.textContent = found.length ? 'Pick your character' : 'Draw a character here';
 }
 const spot = (e) => { const b = pad.getBoundingClientRect(); return [(e.clientX - b.left) * 240 / b.width, (e.clientY - b.top) * 240 / b.height]; };
 pad.addEventListener('pointerdown', (e) => { if (e.button || line) return; pad.setPointerCapture(e.pointerId); line = [spot(e)]; live.setAttribute('d', d(line)); });

@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 import { pretty, parseQuery, matches } from '../src/pinyin.js';
 import { schedule } from '../src/srs.js';
 import * as dict from '../src/dict.js';
-import { initShapes, recognize } from '../src/draw.js';
+import { blend, initShapes, recognize } from '../src/draw.js';
+import { initInk, readInk } from '../src/ink.js';
 import { indexMeaning, initMeaning, near } from '../src/meaning.js';
 
 const load = (n) => JSON.parse(readFileSync(new URL(`../public/data/${n}.json`, import.meta.url)));
@@ -62,4 +63,16 @@ test('handwriting finds the character among nine matches', () => {
   const r = { all: rate((s) => s), shuffled: rate((s) => s.map((x) => [rnd(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1])), joined: rate((s) => (s.length > 3 ? [...s.slice(0, 1), [...s[1], ...s[2]], ...s.slice(3)] : s)), half: rate((s) => s.slice(0, Math.max(1, Math.ceil(s.length * 0.6)))) };
   console.log(pick.length, 'characters', r, `${Math.round((performance.now() - t) / pick.length / 4)} ms each`);
   assert.ok(r.all > 0.9 && r.shuffled > 0.9);
+});
+
+// 好 as a real user drew it on 2026-12-26: four joined strokes instead of six. Stroke matching alone never listed it.
+test('joined-up handwriting is read by its whole shape', async () => {
+  await initInk(readFileSync(new URL('../public/data/ink.onnx', import.meta.url)), readFileSync(new URL('../public/data/ink.txt', import.meta.url), 'utf8'), readFileSync(new URL('../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm', import.meta.url)));
+  const hao = [[[340, 462], [340, 555], [328, 602], [345, 605], [380, 630], [437, 660]], [[275, 529], [385, 529], [385, 560], [375, 630], [365, 700]], [[450, 460], [572, 460], [490, 520], [505, 570], [520, 640], [533, 690], [530, 720], [515, 728], [463, 692]], [[448, 532], [566, 532]]];
+  assert.ok(!recognize(hao, dict.charFreq).includes('好')); assert.equal(blend(await readInk(hao), recognize(hao, dict.charFreq))[0], '好');
+  assert.equal((await readInk([[[20, 120], [220, 118]]]))[0][0], '一'); await readInk([[[100, 100]]]); // a single tap does not break it
+  let seed = 3; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, AB = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_';
+  const pick = Object.keys(shapes).filter((c) => dict.charFreq(c) > 5).filter((_, i) => i % 60 === 0); let found = 0;
+  for (const c of pick) { const s = []; for (const x of shapes[c]) { const p = x.match(/../g).map((q) => [AB.indexOf(q[0]) + rnd() * 3, AB.indexOf(q[1]) + rnd() * 3]); if (s.length && rnd() < 0.4) s.at(-1).push(...p); else s.push(p); } if (blend(await readInk(s), recognize(s, dict.charFreq)).includes(c)) found++; }
+  console.log('joined strokes, in the nine:', found, 'of', pick.length); assert.ok(found / pick.length > 0.85);
 });
