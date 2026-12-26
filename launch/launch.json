@@ -27,17 +27,17 @@
   "downloads": [
     {
       "os": "Mac",
-      "file": "release/Hai-0.2.0-arm64-mac.zip",
+      "file": "release/Hai-0.2.0-mac.dmg",
       "needs": "Apple silicon (M1 or later)",
       "signed": false,
-      "firstOpen": "Unzip it, move Hai to Applications and open it. When the warning appears, choose Done. Then go to System Settings > Privacy & Security, scroll down and choose Open Anyway."
+      "firstOpen": "Open the file you downloaded and drag Hai onto Applications. Then open Hai from Applications. When the warning appears, choose Done. Then go to System Settings > Privacy & Security, scroll down and choose Open Anyway."
     },
     {
       "os": "Windows",
-      "file": "release/Hai-0.2.0-win.zip",
+      "file": "release/Hai-0.2.0-setup.exe",
       "needs": "64-bit, tested on Windows 10",
       "signed": false,
-      "firstOpen": "Unzip the folder and open Hai.exe. If a blue box says Windows protected your PC, choose More info, then Run anyway."
+      "firstOpen": "Open the file you downloaded. If your browser asks first, choose Keep. If a blue box says Windows protected your PC, choose More info, then Run anyway. Hai installs and opens by itself."
     }
   ],
   "extras": [

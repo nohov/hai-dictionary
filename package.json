@@ -13,8 +13,8 @@
     "ocr": "swiftc -O electron/ocr.swift -o electron/ocr",
     "test": "node --test scripts/*.test.mjs",
     "start": "vite build && electron .",
-    "mac": "vite build && electron-builder --mac zip dir --arm64",
-    "win": "vite build && electron-builder --win zip --x64",
+    "mac": "vite build && electron-builder --mac dmg dir --arm64",
+    "win": "vite build && electron-builder --win nsis --x64",
     "extension": "node scripts/build-extension.mjs",
     "website": "node scripts/build-site.mjs",
     "site": "vite build && npm run website && node ~/.claude/skills/ship/ship.mjs site && node scripts/guides.mjs"
@@ -30,6 +30,12 @@
     ],
     "directories": {
       "output": "release"
+    },
+    "nsis": {
+      "artifactName": "Hai-${version}-setup.${ext}"
+    },
+    "dmg": {
+      "artifactName": "Hai-${version}-mac.${ext}"
     },
     "mac": {
       "category": "public.app-category.education",

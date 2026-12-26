@@ -30,6 +30,7 @@ app.whenReady().then(async () => {
   await js('draw.click()'); await until(`document.querySelector('#status').innerText.startsWith('Draw here')`); await ink();
   ok('drawing finds 大', await until(`!!cands.querySelector('[data-c="大"]')`), await js('cands.innerText')); await snap('draw');
   await js(`cands.querySelector('[data-c="大"]')?.click()`); ok('picking looks it up', await until(`${first} === '大'`)); ok('pad closes', await js('drawing.hidden'));
+  for (const [os, file] of [['Mac', 'mac.dmg'], ['Windows', 'setup.exe']]) { await js(`(() => { const b = document.querySelector('#go [data-os=${os}]'); b.addEventListener('click', (e) => e.preventDefault(), { once: true }); b.click(); })()`); ok(`${os} button gives a ${file} and shows its steps`, await js(`document.querySelector('#go [data-os=${os}]').href.endsWith('${file}') && steps.innerText.includes('${os === 'Mac' ? 'Open Anyway' : 'Run anyway'}')`), await js('steps.innerText')); }
   await js(`document.querySelectorAll('img').forEach((i) => i.loading = 'eager')`); await wait(500);
   ok('every picture loads', await js(`[...document.images].every((i) => i.complete && i.naturalWidth)`));
   for (const [w, h] of [[320, 640], [390, 844], [768, 1024], [1024, 700], [1280, 720], [1920, 1080], [2560, 1300]]) {

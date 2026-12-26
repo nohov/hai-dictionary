@@ -1,3 +1,5 @@
+**Download:** Windows: `Hai-0.2.0-setup.exe`. Mac (M1 or later): `Hai-0.2.0-mac.dmg`. The ZIP files are the same app without an installer.
+
 **New in 0.2.0: better search, more words and more kinds of Chinese**
 - Everyday English words find the usual Chinese word first much more often.
 - Typos still work (`freind`, `xihaun`), and so do first letters (`xh` for 喜欢) and characters mixed with pinyin (`喜huan`).
