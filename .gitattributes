@@ -1,0 +1,2 @@
+# Exclude package-manager manifests from GitHub's language bar.
+packaging/** linguist-vendored
