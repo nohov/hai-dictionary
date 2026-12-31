@@ -36,7 +36,17 @@ test('the cheat sheet labels the existing navigation and word shortcuts accurate
   assert.equal(new Set(titles).size, titles.length);
   const groups = Object.fromEntries(SHORTCUT_GROUPS.map(({ title, items }) => [title, items]));
   assert.ok(groups.Navigation.some((item) => item.label === 'History' && item.mac === '⌘4'));
-  assert.ok(groups['Word actions'].some((item) => item.label === 'Save card' && item.other === 'Ctrl+D'));
-  assert.ok(groups['View and settings'].some((item) => item.label === 'Reset zoom' && item.other === 'Ctrl+0'));
-  assert.ok(groups.Reader.some((item) => item.label === 'Extend selection' && item.other === 'Shift+Left / Shift+Right'));
+  assert.ok(
+    groups['Word actions'].some((item) => item.label === 'Save card' && item.other === 'Ctrl+D'),
+  );
+  assert.ok(
+    groups['View and settings'].some(
+      (item) => item.label === 'Reset zoom' && item.other === 'Ctrl+0',
+    ),
+  );
+  assert.ok(
+    groups.Reader.some(
+      (item) => item.label === 'Extend selection' && item.other === 'Shift+Left / Shift+Right',
+    ),
+  );
 });

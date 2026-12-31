@@ -595,12 +595,11 @@ function listenForShortcutHelp(setOpen) {
   const onKeyDown = (e) => {
     if (!isShortcutHelpKey(e)) return;
     const target = e.target;
-    const input = target?.closest?.('input');
+    const plainQuestion = e.key === '?' && !e.metaKey && !e.ctrlKey && !e.altKey;
     const typing =
       target?.isContentEditable ||
-      target?.closest?.('textarea, select, [contenteditable="true"]') ||
-      (input && !input.closest('.q'));
-    if (typing) return;
+      target?.closest?.('input, textarea, select, [contenteditable="true"]');
+    if (plainQuestion && typing) return;
     e.preventDefault();
     setOpen(true);
   };
@@ -633,7 +632,13 @@ function ShortcutHelp({ onClose }) {
     return globalKeys[name] ? pretty(globalKeys[name]) : 'Off';
   };
   return (
-    <Dialog visible header="Keyboard shortcuts" width={620} footer={null} onClose={onClose}>
+    <Dialog
+      visible
+      header="Keyboard shortcuts"
+      width="min(620px, calc(100vw - 24px))"
+      footer={null}
+      onClose={onClose}
+    >
       <div className="shortcuts">
         <p className="shortcut-note">
           Press <kbd>?</kbd> or <kbd>{mac ? '⌘/' : 'Ctrl+/'}</kbd> in the main window to open this
@@ -1142,8 +1147,10 @@ export function Quick() {
   }, []);
   const keys = (e) => {
     const d = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-    if (e.key === 'Escape') window.desk?.hideQuick();
-    else if (d && hits.length) {
+    if (e.key === 'Escape') {
+      if (shortcutsOpen) setShortcutsOpen(false);
+      else window.desk?.hideQuick();
+    } else if (d && hits.length) {
       e.preventDefault();
       setCur(move(hits, cur, d));
       requestAnimationFrame(() =>
