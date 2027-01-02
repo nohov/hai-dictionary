@@ -1,7 +1,7 @@
 # Winget package manifest template for microsoft/winget-pkgs
-# Submit via: wingetcreate new https://github.com/nohov/hai-dictionary/releases/download/v0.3.0/Hai-0.3.0-setup.exe
+# Submit via: wingetcreate new https://github.com/nohov/hai-dictionary/releases/download/v0.3.1/Hai-0.3.1-setup.exe
 PackageIdentifier: nohov.Hai
-PackageVersion: 0.3.0
+PackageVersion: 0.3.1
 PackageLocale: en-US
 Publisher: nohov
 PublisherUrl: https://github.com/nohov/hai-dictionary
@@ -22,7 +22,7 @@ Tags:
 Installers:
   - Architecture: x64
     InstallerType: nullsoft
-    InstallerUrl: https://github.com/nohov/hai-dictionary/releases/download/v0.3.0/Hai-0.3.0-setup.exe
+    InstallerUrl: https://github.com/nohov/hai-dictionary/releases/download/v0.3.1/Hai-0.3.1-setup.exe
     InstallerSha256: REPLACE_WITH_EXE_SHA256
 ManifestType: singleton
 ManifestVersion: 1.6.0

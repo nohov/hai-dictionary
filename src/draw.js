@@ -149,10 +149,34 @@ export function recognize(strokes, frequency = () => 0, limit = 9) {
     .slice(0, limit)
     .map((f) => f[0]);
 }
-/** Joins both readings. seen: [[character, sureness]] from the whole shape. When it is unsure the character is often unfinished, which stroke matching is better at. */
-export function blend(seen, strokes, limit = 9) {
-  const sure = seen.filter((x) => x[1] >= 0.5),
-    rest = seen.filter((x) => x[1] < 0.5 && x[1] > 0.001),
+/**
+ * Joins whole-shape readings with stroke-order fallback.
+ * seen: [[text, confidence]] (supports both single characters and multi-character words).
+ * opts: number (limit) or { limit, isWord, prefix } for dictionary-aware reranking.
+ */
+export function blend(seen, strokes, opts = 9) {
+  const { limit = 9, isWord, prefix = '' } = typeof opts === 'number' ? { limit: opts } : opts;
+  const ranked = seen
+    .map(([text, prob]) => {
+      let score = prob;
+      const multi = [...text].length > 1;
+      if (multi && prob >= 0.12 && isWord?.(text)) score = prob * 1.45 + 0.15;
+      else if (!multi && prefix && prob >= 0.08 && isWord?.(prefix + text)) score = prob + 0.12;
+      return [text, prob, score];
+    })
+    .sort((a, b) => b[2] - a[2]);
+
+  const hasMulti = ranked[0] && [...ranked[0][0]].length > 1 && ranked[0][1] >= 0.35;
+  if (hasMulti) {
+    return [...new Set(ranked.filter((x, i) => i === 0 || x[1] >= 0.04).map((x) => x[0]))].slice(
+      0,
+      Math.min(limit, 5),
+    );
+  }
+
+  const single = ranked.filter((x) => [...x[0]].length === 1);
+  const sure = single.filter((x) => x[1] >= 0.5),
+    rest = single.filter((x) => x[1] < 0.5 && x[1] > 0.001),
     out = sure.map((x) => x[0]);
   for (let i = 0; i < limit; i++) out.push(strokes[i], rest[i]?.[0]);
   return [...new Set(out)].filter(Boolean).slice(0, limit);

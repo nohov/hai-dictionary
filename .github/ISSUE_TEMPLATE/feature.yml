@@ -1,0 +1,16 @@
+name: Feature request
+description: Suggest an improvement or new capability for Hai
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like Hai to do?
+      description: Describe the workflow or learning problem you're trying to solve.
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Any extra details or examples?
+      description: Screenshots, references to other dictionaries, or platform details (Mac, Windows, Linux, browser).

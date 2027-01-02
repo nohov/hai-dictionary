@@ -238,8 +238,76 @@ main {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
   padding: 2px 10px 6px;
   min-height: 32px;
+}
+.recent-head {
+  min-height: 38px;
+  padding: 6px 10px;
+  margin: -2px 0 4px;
+  border-radius: 8px;
+  transition: background-color 0.14s ease;
+}
+.recent-head:hover,
+.recent-head:focus-within,
+.recent-head.confirming {
+  background: var(--td-bg-color-container-hover);
+}
+.recent-x,
+.row-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--dim);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.14s ease 0.18s,
+    background-color 0.12s ease,
+    color 0.12s ease;
+}
+.recent-head:hover .recent-x,
+.recent-head:focus-within .recent-x,
+.recent-x:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transition-delay: 0s;
+}
+.recent-x:hover,
+.row-x:hover {
+  background: var(--sel);
+  color: var(--ink);
+}
+.recent-confirm {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.row-wrap {
+  position: relative;
+}
+.row-wrap .row {
+  padding-right: 36px;
+}
+.row-x {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+}
+.row-wrap:hover .row-x,
+.row-wrap:focus-within .row-x,
+.row-x:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transition-delay: 0s;
 }
 .split {
   cursor: col-resize;
@@ -555,7 +623,7 @@ div.grid {
   top: 62px;
   left: 50%;
   transform: translateX(-50%);
-  width: min(640px, calc(100% - 24px));
+  width: min(680px, calc(100% - 24px));
   max-height: calc(100% - 74px);
   overflow: auto;
   background: var(--td-bg-color-container);
@@ -568,6 +636,10 @@ div.grid {
   display: flex;
   justify-content: space-between;
   margin-bottom: 12px;
+}
+.finddraw {
+  display: grid;
+  gap: 10px;
 }
 .findbody {
   display: grid;
@@ -584,6 +656,18 @@ div.grid {
   cursor: crosshair;
   margin-bottom: 8px;
 }
+.pad.wide-pad {
+  aspect-ratio: 520 / 220;
+  max-height: min(260px, 44vh);
+  margin-bottom: 0;
+}
+.drawbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
 .guide {
   stroke: var(--line);
   stroke-dasharray: 4 5;
@@ -592,7 +676,7 @@ div.grid {
 .ink {
   fill: none;
   stroke: var(--ink);
-  stroke-width: 7;
+  stroke-width: 6;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -604,14 +688,29 @@ div.grid {
   max-height: 320px;
   overflow: auto;
 }
+.cands.draw-cands {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 58px;
+  margin-bottom: 0;
+  max-height: 132px;
+}
 .cands button {
   border: 0;
   background: none;
   color: inherit;
   border-radius: 6px;
-  padding: 6px 0;
+  padding: 6px 10px;
+  min-width: 56px;
   cursor: pointer;
-  font: 36px/1.25 var(--han);
+  font: 32px/1.2 var(--han);
+}
+.cands.draw-cands button.multi {
+  font-size: 26px;
+  padding: 6px 14px;
+  background: var(--td-bg-color-page);
+  border: 1px solid var(--line);
 }
 .cands button:hover {
   background: var(--sel);

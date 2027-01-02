@@ -1,15 +1,34 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Input, RadioGroup, Radio } from 'tdesign-react';
 import { CloseIcon } from 'tdesign-icons-react';
-import { byParts, charFreq, D, PART_TILES } from './dict.js';
+import { byParts, charFreq, D, lookup, PART_TILES, pinyinOf } from './dict.js';
 import { handwriting } from './handwriting.js';
+import { pretty } from './pinyin.js';
 import { K } from './ui.jsx';
+
+const PAD_W = 520;
+const PAD_H = 220;
 
 const read = handwriting(
   () => new Worker(new URL('./ink.worker.js', import.meta.url), { type: 'module' }),
   new URL('data/', document.baseURI).href,
 );
-export default function Find({ onPick, onClose }) {
+
+function candReading(text) {
+  if ([...text].length === 1) return D.chars[text]?.[1]?.split(',')[0] ?? '';
+  const hit = lookup(text)[0];
+  return pretty(hit?.p || pinyinOf(text));
+}
+
+function candTitle(text) {
+  if ([...text].length === 1) {
+    return [D.chars[text]?.[1].split(',')[0], D.chars[text]?.[0]].filter(Boolean).join(': ');
+  }
+  const hit = lookup(text)[0];
+  return hit ? `${pretty(hit.p)}: ${hit.d.split('/').slice(0, 2).join('; ')}` : text;
+}
+
+export default function Find({ onPick, onClose, prefix = '' }) {
   const [mode, setMode] = useState('draw'),
     [ink, setInk] = useState([]),
     [parts, setParts] = useState('');
@@ -19,24 +38,32 @@ export default function Find({ onPick, onClose }) {
   const [drawn, setDrawn] = useState([]),
     made = useMemo(() => byParts(parts), [parts]),
     found = mode === 'draw' ? drawn : made;
+
   useEffect(() => {
-    let live = true;
-    read(ink, charFreq, (x) => live && setDrawn(x));
+    let active = true;
+    read(ink, charFreq, (x) => active && setDrawn(x), {
+      isWord: (w) => D.by.has(w),
+      prefix,
+    });
     return () => {
-      live = false;
+      active = false;
     };
-  }, [ink]);
+  }, [ink, prefix]);
+
   useEffect(() => {
     (mode === 'draw' ? pad.current : root.current.querySelector('input[type=text]'))?.focus();
   }, [mode]);
+
   const pick = (c) => {
     onPick(c);
     setInk([]);
     setParts('');
+    if ([...c].length > 1) onClose();
   };
+
   const at = (e) => {
     const b = pad.current.getBoundingClientRect();
-    return [((e.clientX - b.left) * 240) / b.width, ((e.clientY - b.top) * 240) / b.height];
+    return [((e.clientX - b.left) * PAD_W) / b.width, ((e.clientY - b.top) * PAD_H) / b.height];
   };
   const d = (s) => 'M' + s.map((p) => p.join(' ')).join('L') + (s.length === 1 ? 'l.1 0' : '');
   const down = (e) => {
@@ -72,6 +99,7 @@ export default function Find({ onPick, onClose }) {
       } else if (e.key === 'Enter' && found[0]) pick(found[0]);
     }
   };
+
   return (
     <div className="find" role="dialog" aria-label="Find a character" ref={root} onKeyDown={keys}>
       <div className="findtop">
@@ -88,27 +116,43 @@ export default function Find({ onPick, onClose }) {
           onClick={onClose}
         />
       </div>
-      <div className="findbody">
-        {mode === 'draw' ? (
-          <div>
-            <svg
-              ref={pad}
-              viewBox="0 0 240 240"
-              className="pad"
-              tabIndex={0}
-              role="application"
-              aria-label="Drawing area. Use the Parts tab to search without drawing."
-              onPointerDown={down}
-              onPointerMove={move}
-              onPointerUp={up}
-              onPointerCancel={up}
-            >
-              <path className="guide" d="M120 0V240M0 120H240" />
-              {ink.map((s, i) => (
-                <path key={i} className="ink" d={d(s)} />
-              ))}
-              <path className="ink live" d="" />
-            </svg>
+      {mode === 'draw' ? (
+        <div className="finddraw">
+          <div className="cands draw-cands">
+            {found.map((c, i) => (
+              <button
+                key={c}
+                className={[...c].length > 1 ? 'multi' : undefined}
+                onClick={() => pick(c)}
+                title={candTitle(c)}
+              >
+                <span lang="zh">{c}</span>
+                <small>{[...c].length > 1 ? candReading(c) || i + 1 : i + 1}</small>
+              </button>
+            ))}
+          </div>
+          <svg
+            ref={pad}
+            viewBox={`0 0 ${PAD_W} ${PAD_H}`}
+            className="pad wide-pad"
+            tabIndex={0}
+            role="application"
+            aria-label="Drawing area for one character or a whole word. Use the Parts tab to search without drawing."
+            onPointerDown={down}
+            onPointerMove={move}
+            onPointerUp={up}
+            onPointerCancel={up}
+          >
+            <path
+              className="guide"
+              d={`M0 ${PAD_H / 2}H${PAD_W}M${Math.round(PAD_W / 3)} 0V${PAD_H}M${Math.round((PAD_W * 2) / 3)} 0V${PAD_H}`}
+            />
+            {ink.map((s, i) => (
+              <path key={i} className="ink" d={d(s)} />
+            ))}
+            <path className="ink live" d="" />
+          </svg>
+          <div className="drawbar">
             <div className="btns">
               <Button
                 size="small"
@@ -128,8 +172,15 @@ export default function Find({ onPick, onClose }) {
                 Clear
               </Button>
             </div>
+            <p className="dim" role="status">
+              {ink.length
+                ? 'Click a match or press 1–9.'
+                : 'Write one character or a whole word across the pad.'}
+            </p>
           </div>
-        ) : (
+        </div>
+      ) : (
+        <div className="findbody">
           <div>
             <Input
               value={parts}
@@ -153,33 +204,25 @@ export default function Find({ onPick, onClose }) {
               ))}
             </div>
           </div>
-        )}
-        <div>
-          <div className="cands">
-            {found.map((c, i) => (
-              <button
-                key={c}
-                onClick={() => pick(c)}
-                title={[D.chars[c]?.[1].split(',')[0], D.chars[c]?.[0]].filter(Boolean).join(': ')}
-              >
-                <span lang="zh">{c}</span>
-                <small>{mode === 'draw' ? i + 1 : D.chars[c]?.[1].split(',')[0]}</small>
-              </button>
-            ))}
-          </div>
-          <p className="dim" role="status">
-            {mode === 'draw'
-              ? ink.length
-                ? ''
-                : 'Draw a character here. Joined strokes are fine.'
-              : !parts.trim()
+          <div>
+            <div className="cands">
+              {found.map((c) => (
+                <button key={c} onClick={() => pick(c)} title={candTitle(c)}>
+                  <span lang="zh">{c}</span>
+                  <small>{D.chars[c]?.[1].split(',')[0]}</small>
+                </button>
+              ))}
+            </div>
+            <p className="dim" role="status">
+              {!parts.trim()
                 ? 'Type part names, pinyin or the parts themselves.'
                 : found.length
                   ? 'Enter picks the first match.'
                   : 'No character has all of these parts.'}
-          </p>
+            </p>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

@@ -16,6 +16,7 @@ import {
   BookmarkIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  CloseIcon,
   CreditcardIcon,
   DownloadIcon,
   Edit1Icon,
@@ -408,7 +409,7 @@ function Settings({ onClose }) {
     </Dialog>
   );
 }
-function History({ onOpen }) {
+function History({ onOpen, onClear }) {
   const h = useStore('history'),
     days = Object.groupBy(h, (x) =>
       new Date(x.at).toLocaleDateString(undefined, {
@@ -428,6 +429,7 @@ function History({ onOpen }) {
             onClick={() => {
               const undo = snapshot('history');
               set('history', []);
+              onClear?.();
               undoable('History cleared', undo);
             }}
           >
@@ -496,8 +498,8 @@ function useQuery(initial = '') {
   const found = useMemo(() => search(query, mode, kind), [query, mode, kind]),
     [meant, setMeant] = useState(null);
   useEffect(() => {
-    // typing goes on while the background worker compares meanings
-    if (!found.loose || query.trim().length < 4) return;
+    // typing goes on while the background worker compares English meanings (never run English vectors on pinyin)
+    if (!found.loose || found.kind !== 'english' || query.trim().length < 4) return;
     let live = true;
     const t = setTimeout(
       () =>
@@ -695,7 +697,8 @@ export function Main() {
     [settingsOpen, setSettings] = useState(false),
     [shortcutsOpen, setShortcutsOpen] = useState(false),
     [studying, setStudying] = useState(false),
-    [naming, setNaming] = useState(false);
+    [naming, setNaming] = useState(false),
+    [confirmRecent, setConfirmRecent] = useState(false);
   const [nav, setNav] = useState(() => {
       const w = wordOf(params.get('word') ?? '');
       return { stack: w ? [w] : [], i: w ? 0 : -1 };
@@ -839,7 +842,53 @@ export function Main() {
   const waiting = {};
   for (const c of cards) if (c.due <= Date.now()) waiting[c.cat] = (waiting[c.cat] ?? 0) + 1;
   const due = Object.values(waiting).reduce((a, b) => a + b, 0),
-    blank = !S.query.trim() && !hits.length;
+    blank = !S.query.trim() && !hits.length,
+    isRecent = !S.query.trim() && hits.length > 0;
+  useEffect(() => {
+    if (!isRecent) setConfirmRecent(false);
+  }, [isRecent]);
+  useEffect(() => {
+    if (!confirmRecent) return;
+    const t = setTimeout(() => setConfirmRecent(false), 5000);
+    const onDown = (e) => {
+      if (!e.target?.closest?.('.recent-head')) setConfirmRecent(false);
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') setConfirmRecent(false);
+    };
+    window.addEventListener('pointerdown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [confirmRecent]);
+  const clearRecent = () => {
+    const undo = snapshot('history'),
+      prevNav = nav;
+    setConfirmRecent(false);
+    set('history', []);
+    setNav({ stack: [], i: -1 });
+    undoable('Recent cleared', () => {
+      undo();
+      setNav(prevNav);
+    });
+  };
+  const dropRecent = (w) => {
+    const id = key(w),
+      undo = snapshot('history'),
+      prevNav = nav;
+    set('history', (h) => h.filter((x) => x.id !== id));
+    setNav(({ stack, i }) => {
+      const next = stack.filter((x) => key(x) !== id);
+      return { stack: next, i: Math.min(i, next.length - 1) };
+    });
+    undoable('Removed from recent', () => {
+      undo();
+      setNav(prevNav);
+    });
+  };
   const item = (id, label, icon, k, n) => (
     <NavItem
       label={label}
@@ -921,11 +970,15 @@ export function Main() {
       </header>
       {finding && (
         <Find
+          prefix={/^[\u3400-\u9fff]+$/.test(S.text) ? S.text : ''}
           onClose={() => {
             setFinding(false);
             focusSearch();
           }}
-          onPick={(c) => type(/^[\u3400-\u9fff]*$/.test(S.text) ? S.text + c : c, false)}
+          onPick={(c) => {
+            if ([...c].length > 1) return type(c, false);
+            type(/^[\u3400-\u9fff]*$/.test(S.text) ? S.text + c : c, false);
+          }}
         />
       )}
       <nav className="side" aria-label="Sidebar" inert={studying ? '' : undefined}>
@@ -993,7 +1046,9 @@ export function Main() {
             style={{ '--list': `${settings.listWidth}px` }}
           >
             <div className="list" ref={list}>
-              <div className="lhead">
+              <div
+                className={`lhead${isRecent ? ' recent-head' : ''}${confirmRecent ? ' confirming' : ''}`}
+              >
                 <span className="dim" role="status">
                   {!S.query.trim()
                     ? hits.length
@@ -1001,18 +1056,67 @@ export function Main() {
                       : ''
                     : `${hits.length === 200 ? '200+' : hits.length} ${hits.length === 1 ? 'result' : 'results'}${S.result.fixed ? ` for “${S.result.fixed}”` : ''}`}
                 </span>
-                <Switcher r={S.result} setMode={S.setMode} />
+                {isRecent ? (
+                  confirmRecent ? (
+                    <div className="recent-confirm" role="group" aria-label="Confirm clear recent">
+                      <Button size="small" theme="danger" onClick={clearRecent}>
+                        Are you sure?
+                      </Button>
+                      <Button
+                        size="small"
+                        variant="text"
+                        theme="default"
+                        onClick={() => setConfirmRecent(false)}
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      className="recent-x"
+                      aria-label="Clear recent"
+                      title="Clear recent"
+                      onClick={() => setConfirmRecent(true)}
+                    >
+                      <CloseIcon size="14px" />
+                    </button>
+                  )
+                ) : (
+                  <Switcher r={S.result} setMode={S.setMode} />
+                )}
               </div>
-              {hits.map((w) => (
-                <Row
-                  key={key(w)}
-                  w={w}
-                  on={w === cur}
-                  onClick={() => {
-                    replace(w);
-                  }}
-                />
-              ))}
+              {hits.map((w) =>
+                isRecent ? (
+                  <div className="row-wrap" key={key(w)}>
+                    <Row
+                      w={w}
+                      on={w === cur}
+                      onClick={() => {
+                        replace(w);
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="row-x"
+                      aria-label={`Remove ${w.s} from recent`}
+                      title="Remove from recent"
+                      onClick={() => dropRecent(w)}
+                    >
+                      <CloseIcon size="13px" />
+                    </button>
+                  </div>
+                ) : (
+                  <Row
+                    key={key(w)}
+                    w={w}
+                    on={w === cur}
+                    onClick={() => {
+                      replace(w);
+                    }}
+                  />
+                ),
+              )}
               {S.query.trim() && !hits.length && (
                 <p className="dim pad16">No match for “{S.query.trim()}”.</p>
               )}
@@ -1084,7 +1188,9 @@ export function Main() {
             setBusy={setStudying}
           />
         )}
-        {view === 'history' && <History onOpen={open} />}
+        {view === 'history' && (
+          <History onOpen={open} onClear={() => setNav({ stack: [], i: -1 })} />
+        )}
       </main>
       {naming && (
         <DeckDialog

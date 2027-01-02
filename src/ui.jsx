@@ -66,9 +66,13 @@ export function useDark() {
   return theme === 'system' ? dark : theme === 'dark';
 }
 /** One notification at a time, at the bottom, so it never covers the search box or an entry. */
-export const notify = (kind, content, duration = 3000) => {
+export const notify = (kind, content, duration = 5000) => {
   MessagePlugin.closeAll();
-  return MessagePlugin[kind]({ content, duration, placement: 'bottom' });
+  return MessagePlugin[kind]({
+    content,
+    duration: Math.min(duration, 5000),
+    placement: 'bottom',
+  });
 };
 export const fail = (e) =>
   notify(
@@ -76,7 +80,7 @@ export const fail = (e) =>
     e.name === 'QuotaExceededError'
       ? 'Storage is full, so this was not saved. Export a backup and delete some cards.'
       : e.message,
-    8000,
+    5000,
   );
 
 export const Pinyin = ({ p }) => (
@@ -228,14 +232,14 @@ export const speakWord = (w) => {
   speak(yue ? (w.t ?? w.s) : w.s, yue);
 };
 export function speak(text, yue = get('settings').kind === 'can') {
-  if (typeof speechSynthesis === 'undefined') return notify('warning', voiceHelp(yue), 7000);
+  if (typeof speechSynthesis === 'undefined') return notify('warning', voiceHelp(yue), 5000);
   const run = () => {
     const all = loadVoices();
     const v = yue
       ? all.find((x) => /^(zh[-_]HK|yue)/i.test(x.lang))
       : (all.find((x) => /^zh[-_]CN/i.test(x.lang)) ??
         all.find((x) => /^(zh(?![-_]HK)|cmn)/i.test(x.lang)));
-    if (all.length && !v) return notify('warning', voiceHelp(yue), 7000);
+    if (all.length && !v) return notify('warning', voiceHelp(yue), 5000);
     const u = new SpeechSynthesisUtterance(text);
     if (v) u.voice = v;
     u.lang = yue ? 'zh-HK' : 'zh-CN';
@@ -263,7 +267,7 @@ export const undoable = (text, undo) => {
         Undo
       </Button>
     </span>,
-    7000,
+    5000,
   );
 };
 export function unsave(w) {

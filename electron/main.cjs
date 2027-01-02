@@ -521,6 +521,10 @@ app.on('web-contents-created', (_, contents) => {
 });
 
 app.whenReady().then(() => {
+  if (mac && !app.isPackaged) {
+    const dockIcon = path.join(__dirname, '..', 'build', 'icon.png');
+    if (fs.existsSync(dockIcon)) app.dock?.setIcon(dockIcon);
+  }
   protocol.handle('app', (req) => {
     const file = path.normalize(path.join(DIST, decodeURIComponent(new URL(req.url).pathname)));
     return file.startsWith(DIST + path.sep)

@@ -1,6 +1,6 @@
 // Offline cache for Hai's browser version (PWA).
 // Caches the app shell and dictionary data so repeat visits open instantly and work offline.
-const CACHE = 'hai-v0.3.0';
+const CACHE = 'hai-v0.3.1';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

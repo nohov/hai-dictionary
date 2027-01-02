@@ -1,7 +1,7 @@
 {
   "name": "Hai",
   "title": "Hai - free offline Chinese dictionary for Windows and Mac",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "repo": "nohov/hai-dictionary",
   "headline": "The Chinese dictionary for your computer",
   "summary": "Look up Mandarin, Cantonese, Hokkien and more, read Chinese with the hard ones marked, and turn words into flashcards. Works offline on Mac and Windows.",
@@ -27,14 +27,14 @@
   "downloads": [
     {
       "os": "Mac",
-      "file": "release/Hai-0.3.0-mac.dmg",
+      "file": "release/Hai-0.3.1-mac.dmg",
       "needs": "Apple silicon (M1+) or Intel",
       "signed": false,
       "firstOpen": "Open the file you downloaded and drag Hai onto Applications. Then open Hai from Applications. When the warning appears, choose Done. Then go to System Settings > Privacy & Security, scroll down and choose Open Anyway."
     },
     {
       "os": "Windows",
-      "file": "release/Hai-0.3.0-setup.exe",
+      "file": "release/Hai-0.3.1-setup.exe",
       "needs": "64-bit, Windows 10 or 11",
       "signed": false,
       "firstOpen": "Open the file you downloaded. If your browser asks first, choose Keep. If a blue box says Windows protected your PC, choose More info, then Run anyway. Hai installs and opens by itself."

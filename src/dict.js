@@ -667,11 +667,18 @@ function phrase(q) {
         fix.push(x);
         return r;
       });
+  const hits = pinyin
+    ? [
+        ...new Set(
+          [...py.map((r) => r.hits[0]), ...py.flatMap((r) => r.hits.slice(1, 6))].filter(Boolean),
+        ),
+      ]
+    : [...new Set(en.map((r) => r.hits[0]).filter(Boolean))];
   return {
     kind: pinyin ? 'pinyin' : 'english',
-    hits: [...new Set((pinyin ? py : en).map((r) => r.hits[0]).filter(Boolean))],
+    hits,
     other: 0,
-    loose: true,
+    loose: !pinyin,
     ...(!pinyin && fix.join(' ') !== words.join(' ') && { fixed: fix.join(' ') }),
   };
 }

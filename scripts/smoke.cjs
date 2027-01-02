@@ -135,7 +135,7 @@ app.whenReady().then(async () => {
   await cmd('find');
   check('draw opens', await until(`!!document.querySelector('.pad')`));
   const b = await js(
-    `(({x,y,width})=>({x,y,width}))(document.querySelector('.pad').getBoundingClientRect())`,
+    `(({x,y,width,height})=>({x,y,width,height}))(document.querySelector('.pad').getBoundingClientRect())`,
   );
   for (const line of [
     [
@@ -153,7 +153,9 @@ app.whenReady().then(async () => {
       [195, 200],
     ],
   ]) {
-    const p = line.map(([x, y]) => [b.x + (x * b.width) / 240, b.y + (y * b.width) / 240]);
+    const s = b.height / 240;
+    const ox = b.x + (b.width - b.height) / 2;
+    const p = line.map(([x, y]) => [ox + x * s, b.y + y * s]);
     mouse('mouseDown', ...p[0]);
     for (let i = 1; i < p.length; i++)
       for (let k = 1; k <= 6; k++) {

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Hai: Chinese lookup",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Point at Chinese on any page to see its meaning. Works offline, and sends saved words to the Hai app.",
   "homepage_url": "https://nohov.github.io/hai-dictionary/",
   "permissions": ["storage"],

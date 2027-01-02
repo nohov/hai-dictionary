@@ -82,6 +82,15 @@ test('loose typing', () => {
     assert.equal(top(q)[0], s, `${q}: ${top(q)}`);
   assert.equal(dict.search('freind').fixed, 'friend');
   assert.equal(dict.search('friend').fixed, undefined);
+  const pyPhrase = dict.search('mianfei shiyong hai cidian');
+  assert.equal(pyPhrase.kind, 'pinyin');
+  assert.equal(pyPhrase.loose, false);
+  assert.deepEqual(
+    pyPhrase.hits.slice(0, 4).map((w) => w.s),
+    ['免费', '使用', '还', '词典'],
+  );
+  assert.ok(pyPhrase.hits.some((w) => w.s === '试用'));
+  assert.ok(pyPhrase.hits.some((w) => w.s === '海'));
 });
 test('cards from a Pleco export', async () => {
   globalThis.localStorage ??= { getItem: () => null, setItem() {} };
@@ -327,4 +336,43 @@ test('joined-up handwriting is read by its whole shape', async () => {
   }
   console.log('joined strokes, in the nine:', found, 'of', pick.length);
   assert.ok(found / pick.length > 0.85);
+});
+
+test('multi-character handwriting reads whole words side by side and boosts dictionary words', async () => {
+  const AB = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_';
+  const compose = (word, gap = 14) => {
+    const strokes = [];
+    let offset = 0;
+    for (const c of word) {
+      for (const s of shapes[c] ?? []) {
+        strokes.push(s.match(/../g).map((q) => [AB.indexOf(q[0]) + offset, AB.indexOf(q[1])]));
+      }
+      offset += 64 + gap;
+    }
+    return strokes;
+  };
+  for (const word of ['你好', '喜欢', '中国', '图书馆']) {
+    const hits = blend(await readInk(compose(word)), [], { isWord: (w) => dict.D.by.has(w) });
+    assert.equal(hits[0], word, `${word}: got ${hits.join(', ')}`);
+    assert.ok(hits.length <= 5, `too many multi-char hits for ${word}: ${hits.join(', ')}`);
+  }
+  // Single characters (including left-right compounds and wide horizontal chars 二/三) stay strictly single-character.
+  for (const ch of ['好', '明', '海', '二', '三']) {
+    const hits = blend(await readInk(compose(ch)), [], { isWord: (w) => dict.D.by.has(w) });
+    assert.equal(hits[0], ch, `${ch}: got ${hits.join(', ')}`);
+    assert.ok(
+      hits.every((h) => [...h].length === 1),
+      `multi-char leak for ${ch}: ${hits.join(', ')}`,
+    );
+  }
+  // Prefix-aware reranking: after 你, a close call between 子 and 好 picks 好 because 你好 is a word.
+  const reranked = blend(
+    [
+      ['子', 0.45],
+      ['好', 0.42],
+    ],
+    [],
+    { isWord: (w) => dict.D.by.has(w), prefix: '你' },
+  );
+  assert.equal(reranked[0], '好');
 });

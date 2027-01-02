@@ -228,7 +228,11 @@ app.whenReady().then(async () => {
   await click('.page button', 'Study');
   await js(`window.said=0;speechSynthesis.speak=()=>{said++};0`);
   await cmd('play');
-  check('Listen shortcut works while studying', (await js('said')) === 1);
+  // A computer without a Chinese voice shows how to install one instead of speaking
+  check(
+    'Listen shortcut works while studying',
+    await js(`said === 1 || /voice/i.test(document.querySelector('.t-message')?.innerText ?? '')`),
+  );
   const y = () => js(`document.querySelector('.study .han')?.getBoundingClientRect().top`),
     y0 = await y();
   await press('Space');

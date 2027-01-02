@@ -1,7 +1,7 @@
 cask "hai" do
   arch arm: "", intel: "-intel"
 
-  version "0.3.0"
+  version "0.3.1"
   sha256 arm:   "REPLACE_WITH_ARM64_DMG_SHA256",
          intel: "REPLACE_WITH_INTEL_DMG_SHA256"
 
